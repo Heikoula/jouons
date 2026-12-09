@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Jouons! Class Games</title>
 <meta name="claude:search" content="A classroom game maker for language teachers. Build question sets (multiple choice, typing, sentence builder, word lists), import them from Excel, and play 18 team and whole-class games such as a car race, prize wheel, tic-tac-toe, word search and memory. Bright fairground style in blue, red and yellow, similar to Academoo, Blooket or Wordwall.">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#23408e"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -48,7 +49,7 @@ nav{display:flex;flex-wrap:wrap;gap:8px}nav .btn{background:#ffffff1f;box-shadow
 </style>
 <header><div class="hbar">
 <button class="logo" data-act="classes" aria-label="Jouons home"><svg width="46" height="46" viewBox="0 0 46 46" aria-hidden="true"><rect x="3" y="8" width="40" height="30" rx="7" fill="#ffc93c"/><rect x="3" y="8" width="13.3" height="30" rx="7" fill="#fff"/><rect x="29.7" y="8" width="13.3" height="30" rx="7" fill="#e6394a"/><circle cx="16" cy="38" r="4" fill="#23408e"/><circle cx="30" cy="38" r="4" fill="#23408e"/><path d="M14 20h18M23 14v12" stroke="#23408e" stroke-width="4" stroke-linecap="round"/></svg><span><b>Jouons !</b><small>Class games</small></span></button>
-<nav id="nav"><button class="btn" data-act="classes">Classes</button><button class="btn" data-act="home">Games</button><button class="btn" data-act="hall">Hall pass</button><button class="btn" data-act="music" id="musnav">Music</button><button class="btn" data-act="noise">Noise</button><button class="btn" data-act="timer">Timer</button><button class="btn" data-act="backup">Backup</button></nav>
+<nav id="nav"><button class="btn" data-act="classes">Classes</button><button class="btn" data-act="home">Games</button><button class="btn" data-act="hall">Hall pass</button><button class="btn" data-act="music" id="musnav">Music</button><button class="btn" data-act="noise">Noise</button><button class="btn" data-act="timer">Timer</button><button class="btn" data-act="backup">Backup</button><button class="btn" data-act="install" id="instbtn" hidden style="background:var(--yel);color:#3a2a00">Install app</button></nav>
 </div></header>
 
 <style>
@@ -814,6 +815,7 @@ const ACT={
  savep:()=>{const id=saveDraft();if(id)viewSetup(id)},
  nteam:(_,b)=>{const n=+b.dataset.n;ST.members=null;while(ST.teams.length<n)ST.teams.push('Équipe '+(ST.teams.length+1));ST.teams.length=n;save();const id=$('[data-act=go]')?.dataset.id;if(id)viewSetup(id)},
  go:(_,b)=>startGame(b.dataset.g,b.dataset.id),
+ install:async()=>{if(!window._bip)return toast('Use the install icon in Chrome’s address bar');window._bip.prompt();const r=await window._bip.userChoice;window._bip=null;$('#instbtn').hidden=true;if(r.outcome==='accepted')toast('Installed! Find Jouons ! on your desktop')},
  noise:()=>{if(!STUDENT)NZ.view()},
  music:()=>{if(!STUDENT)MU.view()},
  classes:()=>{if(STUDENT)return;SEL=null;ATT=false;viewClasses()},
@@ -859,6 +861,7 @@ const onIn=e=>{const el=e.target;
  if(!D)return;if(el.dataset.f){D[el.dataset.f]=el.value;return}
  if(el.dataset.qi!=null&&el.dataset.k){const q=D.qs[+el.dataset.qi],k=el.dataset.k;if(/^a\d$/.test(k))q.a[+k[1]]=el.value;else q[k]=el.value}};
 app.addEventListener('input',onIn);app.addEventListener('change',e=>{onIn(e);if(e.target.id==='file'&&e.target.files[0])readFile(e.target.files[0]);if(e.target.classList.contains('clsfile')&&e.target.files[0])loadClassesFile(e.target.files[0])});
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window._bip=e;const b=$('#instbtn');if(b&&!STUDENT)b.hidden=false});window.addEventListener('appinstalled',()=>{const b=$('#instbtn');if(b)b.hidden=true});
 try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>{}}catch(e){}
 
 (async()=>{
@@ -866,6 +869,7 @@ try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>{}}catch(e){
  let code=null;try{code=new URLSearchParams(location.search).get('s')}catch(e){}
  if(code){try{STUDENT=await unpack(code);$('#nav').innerHTML='';}catch(e){toast('That link could not be opened')}}
  if(STUDENT)viewLibrary();else viewClasses();
+ try{if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 })();
 }
 </script>

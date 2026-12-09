@@ -1,0 +1,2 @@
+{"name":"Jouons ! Class games","short_name":"Jouons !","description":"Class games, points, hall pass, calm music and noise meter","start_url":"./","scope":"./","display":"standalone","background_color":"#eef3ff","theme_color":"#23408e",
+"icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"},{"src":"icon-maskable.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}
