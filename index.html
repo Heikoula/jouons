@@ -49,7 +49,7 @@ nav{display:flex;flex-wrap:wrap;gap:8px}nav .btn{background:#ffffff1f;box-shadow
 </style>
 <header><div class="hbar">
 <button class="logo" data-act="classes" aria-label="Jouons home"><svg width="46" height="46" viewBox="0 0 46 46" aria-hidden="true"><rect x="3" y="8" width="40" height="30" rx="7" fill="#ffc93c"/><rect x="3" y="8" width="13.3" height="30" rx="7" fill="#fff"/><rect x="29.7" y="8" width="13.3" height="30" rx="7" fill="#e6394a"/><circle cx="16" cy="38" r="4" fill="#23408e"/><circle cx="30" cy="38" r="4" fill="#23408e"/><path d="M14 20h18M23 14v12" stroke="#23408e" stroke-width="4" stroke-linecap="round"/></svg><span><b>Jouons !</b><small>Class games</small></span></button>
-<nav id="nav"><button class="btn" data-act="classes">Classes</button><button class="btn" data-act="home">Games</button><button class="btn" data-act="hall">Hall pass</button><button class="btn" data-act="music" id="musnav">Music</button><button class="btn" data-act="noise">Noise</button><button class="btn" data-act="timer">Timer</button><button class="btn" data-act="backup">Backup</button><button class="btn" data-act="install" id="instbtn" hidden style="background:var(--yel);color:#3a2a00">Install app</button></nav>
+<nav id="nav"><button class="btn" data-act="classes">Classes</button><button class="btn" data-act="home">Games</button><button class="btn" data-act="hall">Hall pass</button><button class="btn" data-act="music" id="musnav">Music</button><button class="btn" data-act="noise">Noise</button><button class="btn" data-act="timer">Timer</button><button class="btn" data-act="backup">Backup</button><button class="btn" data-act="sync" id="syncbtn">Sign in</button><button class="btn" data-act="install" id="instbtn" hidden style="background:var(--yel);color:#3a2a00">Install app</button></nav>
 </div></header>
 
 <style>
@@ -256,7 +256,7 @@ let ST={target:5,rounds:5,choices:4,shuffle:true,show:true,read:false,strict:fal
 
 function seed(){return []}
 function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&Array.isArray(d.sets)){DB=d;if(d.st)ST={...ST,...d.st}}}catch(e){}ensure()}
-function save(){DB.st=ST;try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}}
+function save(){DB.st=ST;try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}if(typeof SY!=='undefined'&&SY&&SY.user)syncPush(false)}
 function toast(t){document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),2200)}
 function modal(html,btns){return new Promise(res=>{const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="mbox" role="dialog" aria-modal="true">${html}<div class="mbtns">${btns.map((b,i)=>`<button class="btn ${b.c||''}" data-mi="${i}">${esc(b.t)}</button>`).join('')}</div></div>`;document.body.append(m);m.addEventListener('click',e=>{const b=e.target.closest('[data-mi]');if(b){const v=btns[+b.dataset.mi].v;m.remove();res(v)}});const f=m.querySelector('textarea,input,[data-mi]');f&&f.focus()})}
 let AC=null;function fx(ok){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.connect(g);g.connect(AC.destination);const t=AC.currentTime;o.type=ok?'triangle':'sawtooth';o.frequency.setValueAtTime(ok?523:220,t);if(ok)o.frequency.setValueAtTime(784,t+.12);g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.35);o.start(t);o.stop(t+.36)}catch(e){}}
@@ -794,6 +794,32 @@ function view(){if(S)S.over=true;S=null;D=null;ensure();window.scrollTo(0,0);raf
 return {view,stop};
 })();
 
+/* ---------- CLOUD SYNC ---------- */
+const SB_URL='https://wvlrtzczyzcieruacxyz.supabase.co',SB_KEY='sb_publishable_51ssYNEMP-qTAXqqjiAd1Q_8nX_fvca';
+var SY={cl:null,user:null,last:0,dirty:false,timer:null,busy:false};
+const syncPick=()=>({sets:DB.sets,classes:DB.classes,skills:DB.skills,hall:DB.hall,passes:DB.passes,queue:DB.queue,st:ST});
+function syncApply(d){if(!d)return;['sets','classes','skills','hall','passes','queue'].forEach(k=>{if(d[k]!==undefined)DB[k]=d[k]});if(d.st)ST={...ST,...d.st};ensure();if(!DB.classes.some(c=>c.id===DB.cur))DB.cur=DB.classes[0]?.id;try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}}
+function syncBadge(t){const b=$('#syncbtn');if(b)b.textContent=t}
+function loadSB(){return new Promise((res,rej)=>{if(window.supabase)return res();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';s.onload=res;s.onerror=rej;document.head.append(s)})}
+async function syncInit(){if(STUDENT||!/^http/.test(location.protocol))return;try{await loadSB();SY.cl=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});const {data}=await SY.cl.auth.getSession();SY.user=data.session?.user||null;SY.cl.auth.onAuthStateChange((_e,s)=>{SY.user=s?.user||null;syncBadge(SY.user?'Synced':'Sign in')});syncBadge(SY.user?'Syncing…':'Sign in');if(SY.user)await syncPull(true);setInterval(()=>syncPull(false),15000);window.addEventListener('focus',()=>syncPull(false));document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncPull(false)})}catch(e){syncBadge('Offline')}}
+async function syncPull(first){if(!SY.user||SY.busy||SY.dirty)return;SY.busy=true;try{const {data,error}=await SY.cl.from('jouons_data').select('data,updated_at').eq('user_id',SY.user.id).maybeSingle();if(error)throw error;
+ if(!data){SY.busy=false;await syncPush(true);return}
+ const t=Date.parse(data.updated_at);if(t>SY.last){SY.last=t;syncApply(data.data);refreshView()}syncBadge('Synced')}catch(e){syncBadge('Offline')}SY.busy=false}
+async function syncPush(now){if(!SY.user)return;clearTimeout(SY.timer);SY.dirty=true;syncBadge('Saving…');const go=async()=>{if(SY.busy){SY.timer=setTimeout(go,800);return}SY.busy=true;try{
+ const {data:r}=await SY.cl.from('jouons_data').select('data,updated_at').eq('user_id',SY.user.id).maybeSingle();
+ if(r&&Date.parse(r.updated_at)>SY.last&&r.data){const rp=r.data.passes||[];const ids=new Set(DB.passes.map(p=>p.id));rp.forEach(p=>{if(!ids.has(p.id))DB.passes.push(p)});DB.passes.forEach(p=>{const q=rp.find(x=>x.id===p.id);if(q&&q.back&&!p.back)p.back=q.back})}
+ const iso=new Date().toISOString();const {error}=await SY.cl.from('jouons_data').upsert({user_id:SY.user.id,data:syncPick(),updated_at:iso});if(error)throw error;SY.last=Date.parse(iso);SY.dirty=false;syncBadge('Synced')}catch(e){syncBadge('Offline');SY.timer=setTimeout(go,10000)}SY.busy=false};
+ if(now)await go();else SY.timer=setTimeout(go,1200)}
+function refreshView(){if(document.querySelector('.modal')||S||D)return;if($('.kids'))viewClasses();else if($('.hall')||$('.htabs'))viewHall()}
+async function syncModal(){if(!SY.cl){toast(/^http/.test(location.protocol)?'Sync is still loading, try again':'Sync works on the app or heikoula.github.io/jouons');return}
+ if(SY.user){const v=await modal(`<h3>Sync is on</h3><p>Signed in as <b>${esc(SY.user.email||'')}</b>. Classes, points, passes and sets are saved online and shared with every device where you sign in.</p>`,[{t:'Sign out',v:'out',c:'ghost'},{t:'Sync now',v:'now',c:'grn'},{t:'Close',v:0,c:'ghost'}]);if(v==='now'){await syncPush(true);await syncPull(false);toast('Synced')}if(v==='out'){await SY.cl.auth.signOut();SY.user=null;syncBadge('Sign in');toast('Signed out. Your data stays on this device.')}return}
+ const m=popup();m.innerHTML=`<div class="mbox"><div class="row" style="justify-content:space-between"><h3>Sign in to sync</h3><button class="mini" data-x>Close</button></div><p>Use the same email and password on your laptop, phone and classroom computer.</p><form id="sf"><label class="f">Email<input class="in" type="email" id="sem" required autocomplete="email"></label><label class="f" style="margin-top:10px">Password (at least 6 characters)<input class="in" type="password" id="spw" required minlength="6" autocomplete="current-password"></label><div class="mbtns"><button type="button" class="btn ghost" id="snew">Create account</button><button class="btn grn">Sign in</button></div></form><p class="note" id="smsg"></p></div>`;
+ const msg=t=>m.querySelector('#smsg').textContent=t,em=()=>m.querySelector('#sem').value.trim(),pw=()=>m.querySelector('#spw').value;
+ const after=async user=>{SY.user=user;const {data:r}=await SY.cl.from('jouons_data').select('data,updated_at').eq('user_id',user.id).maybeSingle();
+  if(r&&r.data&&(r.data.classes||[]).length){SY.last=Date.parse(r.updated_at);syncApply(r.data);m.remove();toast('Signed in. Your online data is now on this device.');viewClasses()}else{await syncPush(true);m.remove();toast('Signed in. This device’s data is now saved online.')}syncBadge('Synced')};
+ m.querySelector('#sf').onsubmit=async e=>{e.preventDefault();msg('Signing in…');const {data,error}=await SY.cl.auth.signInWithPassword({email:em(),password:pw()});if(error){msg(/confirm/i.test(error.message)?'Please confirm your email first (check your inbox), then sign in.':'Email or password is wrong. New here? Tap “Create account”.');return}await after(data.user)};
+ m.querySelector('#snew').onclick=async()=>{if(!m.querySelector('#sf').reportValidity())return;msg('Creating your account…');const {data,error}=await SY.cl.auth.signUp({email:em(),password:pw(),options:{emailRedirectTo:'https://heikoula.github.io/jouons/'}});if(error){msg(error.message);return}if(data.session){await after(data.user)}else msg('Account created! Open the email from Supabase and tap the confirm link, then come back and tap Sign in.')}}
+
 /* ---------- EVENTS ---------- */
 const ACT={
  home:()=>{if(S&&!S.over){S.over=true}viewLibrary()},
@@ -815,6 +841,7 @@ const ACT={
  savep:()=>{const id=saveDraft();if(id)viewSetup(id)},
  nteam:(_,b)=>{const n=+b.dataset.n;ST.members=null;while(ST.teams.length<n)ST.teams.push('Équipe '+(ST.teams.length+1));ST.teams.length=n;save();const id=$('[data-act=go]')?.dataset.id;if(id)viewSetup(id)},
  go:(_,b)=>startGame(b.dataset.g,b.dataset.id),
+ sync:()=>syncModal(),
  install:async()=>{if(!window._bip)return toast('Use the install icon in Chrome’s address bar');window._bip.prompt();const r=await window._bip.userChoice;window._bip=null;$('#instbtn').hidden=true;if(r.outcome==='accepted')toast('Installed! Find Jouons ! on your desktop')},
  noise:()=>{if(!STUDENT)NZ.view()},
  music:()=>{if(!STUDENT)MU.view()},
@@ -869,6 +896,7 @@ try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>{}}catch(e){
  let code=null;try{code=new URLSearchParams(location.search).get('s')}catch(e){}
  if(code){try{STUDENT=await unpack(code);$('#nav').innerHTML='';}catch(e){toast('That link could not be opened')}}
  if(STUDENT)viewLibrary();else viewClasses();
+ syncInit();
  try{if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 })();
 }
