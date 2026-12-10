@@ -466,6 +466,169 @@ const GAMES=[
  {id:'sort',name:'Le tri',desc:'Sort the words into their groups.',mode:'class',need:'cats',start:startSort,direct:1},
  {id:'flash',name:'Flashcards',desc:'Flip cards to review. Mark the ones to practise again.',mode:'class',start:startFlash,direct:1}
 ];
+/* ---------- NEW GAMES (Dec 2026): Mot mystère, Qui suis-je, Escape, Restaurant, Juste Prix, Dessine-moi, Vrai ou Faux ---------- */
+const alive=me=>S===me&&!S.over;
+const euro=n=>(Math.round(n*100)/100).toFixed(2).replace('.',',').replace(',00','')+' €';
+const WHO=[
+ ['le chat','🐱',['Je suis un animal.','J’ai quatre pattes et une longue queue.','J’aime le lait et je dors beaucoup.','Je fais « miaou ».']],
+ ['le chien','🐶',['Je suis un animal.','J’habite dans une maison avec une famille.','J’adore jouer à la balle.','Je fais « ouaf ouaf ».']],
+ ['le lion','🦁',['Je suis un animal.','Je suis grand et jaune.','J’habite en Afrique.','Je suis le roi des animaux.']],
+ ['l’éléphant','🐘',['Je suis un animal.','Je suis très grand et gris.','J’ai de grandes oreilles.','J’ai une trompe.']],
+ ['la girafe','🦒',['Je suis un animal.','Je suis jaune et marron.','Je mange les feuilles des arbres.','J’ai un très long cou.']],
+ ['le poisson','🐟',['Je suis un animal.','Je n’ai pas de pattes.','J’habite dans l’eau.','Je nage toute la journée.']],
+ ['le lapin','🐰',['Je suis un animal.','Je suis petit et tout doux.','J’adore les carottes.','J’ai de longues oreilles.']],
+ ['le professeur','🧑‍🏫',['Je suis une personne.','Je travaille à l’école.','J’écris au tableau.','J’aide les élèves à apprendre.']],
+ ['le médecin','🩺',['Je suis une personne.','Je travaille à l’hôpital.','Je porte une blouse blanche.','Je soigne les malades.']],
+ ['le pompier','🚒',['Je suis une personne.','Je porte un casque.','J’ai un grand camion rouge.','J’éteins le feu.']],
+ ['le boulanger','🥖',['Je suis une personne.','Je travaille très tôt le matin.','Je travaille avec de la farine.','Je fais le pain et les croissants.']],
+ ['le soleil','☀️',['Je suis dans le ciel.','Je suis jaune.','Je suis très, très chaud.','Je brille pendant la journée.']],
+ ['la lune','🌙',['Je suis dans le ciel.','Je suis blanche.','Je change de forme.','Je brille la nuit.']],
+ ['la pomme','🍎',['Je suis un aliment.','Je suis rouge, jaune ou verte.','Je pousse sur un arbre.','Je suis un fruit.']],
+ ['la pizza','🍕',['Je suis un aliment.','Je viens d’Italie.','J’ai du fromage et de la sauce tomate.','Je suis ronde et on me coupe en parts.']],
+ ['la tour Eiffel','🗼',['Je suis un monument.','Je suis en France.','Je suis très haute et en métal.','Je suis à Paris.']],
+ ['le vélo','🚲',['Je suis un moyen de transport.','Je n’ai pas de moteur.','J’ai deux roues.','On pédale pour avancer.']],
+ ['l’avion','✈️',['Je suis un moyen de transport.','Je suis très rapide.','Je vais d’un pays à un autre.','Je vole dans le ciel.']]
+];
+const MENU=[['un croissant','🥐',1.5],['un pain au chocolat','🍫',2],['une crêpe','🥞',3.5],['un sandwich','🥪',4],['une pizza','🍕',6],['une salade','🥗',5],['une glace','🍦',2.5],['un jus d’orange','🧃',2],['un chocolat chaud','☕',3],['une bouteille d’eau','💧',1]];
+const PRIX=[['un livre','📖',5,25],['un ballon de foot','⚽',10,40],['un vélo','🚲',80,300],['une glace','🍦',1,6],['un sac à dos','🎒',15,60],['une montre','⌚',20,150],['un t-shirt','👕',8,30],['des baskets','👟',30,120],['un gâteau','🎂',10,45],['une trousse','✏️',3,15],['un ordinateur','💻',300,999],['une guitare','🎸',60,250],['une pizza','🍕',6,20],['un jeu vidéo','🎮',20,70],['une peluche','🧸',8,35]];
+
+/* 1. Le Mot mystère: Wordle with the set's words */
+function startWordle(){
+ const me=S,core=w=>w.trim().replace(/^(le|la|les|un|une|des|du)\s+/i,'').replace(/^l['’]/i,''),cand=[...new Set(pool().filter(q=>q.word).map(q=>q.word))].filter(w=>/^[\p{L}]+$/u.test(plain(core(w)))&&plain(core(w)).length>=4&&plain(core(w)).length<=8);
+ const src=cand.length?cand:['ROUGE','CHAT','ÉCOLE','LIVRE','BONJOUR','POMME'];
+ const word=src[Math.random()*src.length|0],W=plain(core(word)).toUpperCase(),L=W.length,q=pool().find(x=>x.word===word)||{word,answerText:word,prompt:''};
+ const rows=[],kb={};let cur2='',done=false,hint=false;
+ const score=g=>{const r=Array(L).fill('b'),left={};[...W].forEach((c,i)=>{if(g[i]===c)r[i]='g';else left[c]=(left[c]||0)+1});[...g].forEach((c,i)=>{if(r[i]!=='g'&&left[c]){r[i]='y';left[c]--}});return r};
+ const col={g:'#2a9d6f',y:'#e89a00',b:'#8a94a6'};
+ const draw=()=>{if(!alive(me))return;$('#board').innerHTML=`<div id="wd" style="text-align:center"><p class="note">Find the ${L}-letter French word in 6 tries. Green = right place · orange = wrong place · grey = not in the word.</p>
+  <div style="display:grid;gap:6px;justify-content:center;margin:10px 0">${[0,1,2,3,4,5].map(r=>{const g=rows[r],sc=g?score(g):null,txt=g||(r===rows.length?cur2:'');return `<div style="display:grid;grid-template-columns:repeat(${L},min(13vw,58px));gap:6px">${[...Array(L)].map((_,i)=>`<span style="height:min(13vw,58px);display:grid;place-items:center;border-radius:10px;font:800 28px 'Lilita One',system-ui;${sc?`background:${col[sc[i]]};color:#fff`:`border:3px solid ${txt[i]?'#23408e':'#d5dcea'};color:#18213f`}">${txt[i]||''}</span>`).join('')}</div>`}).join('')}</div>
+  ${hint?`<div class="clue">${picHTML(q.pic)}<p class="prompt">${esc(clueText(q)||'')}</p></div>`:''}
+  <div style="display:grid;gap:6px;justify-content:center">${['AZERTYUIOP','QSDFGHJKLM','↵WXCVBN⌫'].map(r=>`<div style="display:flex;gap:5px;justify-content:center">${[...r].map(k=>`<button class="mini" data-k="${k}" style="min-width:${k==='↵'||k==='⌫'?54:38}px;height:46px;font-size:18px;font-weight:800;border:0;border-radius:9px;${kb[k]?`background:${col[kb[k]]};color:#fff`:'background:#e7edff;color:#18213f'}">${k==='↵'?'OK':k}</button>`).join('')}</div>`).join('')}</div>
+  <div class="row" style="justify-content:center;margin-top:10px">${!hint&&(q.pic||q.en||q.prompt)?'<button class="btn yel" id="whint">Show a clue</button>':''}<button class="btn ghost" id="wgive">Show the word</button></div></div>`;
+  $$('#wd [data-k]').forEach(b=>b.onclick=()=>key(b.dataset.k));const h=$('#whint');if(h)h.onclick=()=>{hint=true;draw()};$('#wgive').onclick=()=>end(false)};
+ const end=win=>{if(done)return;done=true;document.removeEventListener('keydown',kd);if(win){confetti();speak(word);S.msg=`Bravo ! ${word} in ${rows.length} ${rows.length===1?'try':'tries'}`}else{mistake(q,rows[rows.length-1]||'—');speak(word);S.msg=`The word was: ${word}`}setTimeout(finish,win?1300:600)};
+ const key=k=>{if(done||!alive(me))return;if(k==='⌫'){cur2=cur2.slice(0,-1)}else if(k==='↵'){if(cur2.length<L){fx(false);return}const sc=score(cur2);[...cur2].forEach((c,i)=>{const v=sc[i],o=kb[c];if(v==='g'||(v==='y'&&o!=='g')||!o)kb[c]=v});rows.push(cur2);cur2='';if(sc.every(x=>x==='g')){draw();return end(true)}fx(false);if(rows.length>=6){draw();return end(false)}}else if(cur2.length<L&&/^[A-Z]$/.test(k))cur2+=k;draw()};
+ const kd=e=>{if(!$('#wd')){document.removeEventListener('keydown',kd);return}if(e.target.closest&&e.target.closest('input,textarea'))return;const k=e.key==='Enter'?'↵':e.key==='Backspace'?'⌫':plain(e.key).toUpperCase();if(k==='↵'||k==='⌫'||/^[A-Z]$/.test(k)){e.preventDefault();key(k)}};
+ document.addEventListener('keydown',kd);draw();
+}
+
+/* 2. Qui suis-je ?: clue-by-clue riddles, fewer clues = more points */
+function startWho(){
+ const me=S,list=shuffle(WHO).slice(0,Math.max(3,Math.min(10,+ST.rounds||5)));let i=0,k=0,shown=false;
+ const draw=()=>{if(!alive(me))return;const [name,pic,clues]=list[i];
+  $('#board').innerHTML=`<div style="text-align:center"><p class="note">Riddle ${i+1} of ${list.length} · guess after fewer clues for more points (${4-k} now)</p>
+   <div style="font-size:${shown?110:70}px;margin:6px 0">${shown?pic:'❓'}</div>${shown?`<p class="big">${esc(name)}</p>`:''}
+   <div style="display:grid;gap:8px;max-width:620px;margin:10px auto">${clues.slice(0,k+1).map((c,n)=>`<button class="say" data-say="${esc(c)}" style="justify-content:flex-start;font-size:21px;padding:12px 16px">${n+1}. ${esc(c)}</button>`).join('')}</div>
+   <div class="row" style="justify-content:center;margin-top:10px">${!shown&&k<3?'<button class="btn yel" id="wnext">Next clue</button>':''}${!shown?'<button class="btn ghost" id="wshow">Show the answer</button>':'<button class="btn grn" id="wgo">Next riddle</button>'}</div>
+   ${!shown?`<p class="note" style="margin-top:12px">Who guessed it (in French)?</p><div class="row" style="justify-content:center">${S.teams.map((t,n)=>`<button class="btn" data-t="${n}" style="background:${t.color}">${esc(t.name)} +${4-k}</button>`).join('')}</div>`:''}</div>`;
+  bindSay($('#board'));
+  const nx=$('#wnext');if(nx)nx.onclick=()=>{k++;draw();speak(clues[k])};
+  const sh=$('#wshow');if(sh)sh.onclick=()=>{shown=true;fx(false);draw();speak(`Je suis ${name}.`)};
+  const go=$('#wgo');if(go)go.onclick=()=>{i++;k=0;shown=false;if(i>=list.length)return finish();draw();speak(list[i][2][0])};
+  $$('#board [data-t]').forEach(b=>b.onclick=()=>{S.teams[+b.dataset.t].score+=4-k;renderScores();fx(true);confetti();shown=true;draw();speak(`Bravo ! Je suis ${name}.`)})};
+ renderScores();setHint('Read each clue aloud (tap it to hear it). Teams answer in French.');draw();speak(list[0][2][0]);
+}
+
+/* 3. Escape la classe: 5 locks, each opened by a right answer; then type the code */
+function startEscape(){
+ const me=S,N=5,code=[...Array(N)].map(()=>Math.random()*10|0),open=Array(N).fill(false);let busy=false,tries=0;
+ const lockSVG=(o,n)=>`<svg viewBox="0 0 60 70" width="70"><path d="M15 32 V20 a15 15 0 0 1 30 0 ${o?'V8':'V32'}" fill="none" stroke="${o?'#2a9d6f':'#55606f'}" stroke-width="7" ${o?'transform="translate(14 -6)"':''}/><rect x="6" y="30" width="48" height="36" rx="8" fill="${o?'#2a9d6f':'#ffc93c'}"/><text x="30" y="56" font-size="20" font-weight="800" text-anchor="middle" fill="#fff">${o?code[n]:n+1}</text></svg>`;
+ const draw=()=>{if(!alive(me))return;const nxt=open.indexOf(false);
+  $('#board').innerHTML=`<div style="text-align:center"><p class="big">🔐 Escape la classe !</p><p class="note">Open the 5 locks. Each right answer opens one lock and shows a number of the secret code.</p>
+   <div class="row" style="justify-content:center;gap:14px;margin:12px 0">${open.map((o,n)=>`<div>${lockSVG(o,n)}</div>`).join('')}</div>
+   ${nxt>=0?`<div id="eq" class="qbox" style="max-width:720px;margin:0 auto;text-align:left"></div>`:`<p class="big">Type the secret code!</p><form id="ecf" class="row" style="justify-content:center"><input class="in" id="ec" inputmode="numeric" maxlength="${N}" style="max-width:220px;font-size:30px;text-align:center;letter-spacing:10px" aria-label="Secret code"><button class="btn grn">Escape!</button></form><p class="note" id="emsg"></p>`}</div>`;
+  if(nxt>=0){busy=true;askQ($('#eq'),nextQ(),ok=>{if(!alive(me))return;busy=false;tries++;if(ok){open[nxt]=true;confetti()}draw()})}
+  else{const f=$('#ecf');$('#ec').focus();f.onsubmit=e=>{e.preventDefault();if($('#ec').value.trim()===code.join('')){fx(true);S.msg='You escaped! 🎉';S.extra=`${tries} questions answered`;confetti();setTimeout(finish,900)}else{fx(false);$('#emsg').textContent='Not the right code. Read the numbers on the locks from 1 to 5.'}}}};
+ draw();
+}
+
+/* 4. Le Restaurant: listen to the order, find the total in euros */
+function startResto(){
+ S.drawB=()=>{$('#board').innerHTML=`<div style="max-width:560px;margin:0 auto;background:#fffaf0;border:4px solid #8d5524;border-radius:18px;padding:16px"><p class="big" style="color:#8d5524">☕ Café Jouons — La carte</p>${MENU.map(([n,p,v])=>`<div style="display:flex;justify-content:space-between;font-size:21px;padding:6px 4px;border-bottom:2px dotted #e2c9a6"><span>${p} ${esc(n)}</span><b>${euro(v)}</b></div>`).join('')}</div>`};S.drawB();
+}
+function askResto(host,q,cb){
+ const items=shuffle(MENU).slice(0,2+(Math.random()<.5?1:0)),qty=items.map(it=>Math.random()<.25&&!/chaud|d’/.test(it[0])?2:1),total=items.reduce((s,it,i)=>s+it[2]*qty[i],0);
+ const art=(n,k)=>k===2?'deux '+n.replace(/^(un|une) /,'').replace(/^([^ ]+)/,'$1s').replace(/ss\b/,'s'):n;
+ const words=items.map((it,i)=>art(it[0],qty[i])),order=`Bonjour ! Je voudrais ${words.length===2?words.join(' et '):words.slice(0,-1).join(', ')+' et '+words[words.length-1]}, s’il vous plaît.`;
+ const opts=shuffle([total,...shuffle([.5,1,1.5,2,-.5,-1,-1.5].map(d=>total+d).filter(v=>v>0)).slice(0,3)]);
+ const Q={kind:'mc',prompt:order,say:order,opts:opts.map(v=>({t:euro(v),ok:v===total})),answerText:euro(total),pic:'🧑‍🍳'};
+ askQ(host,Q,cb);host.insertAdjacentHTML('afterbegin','<p class="note">The customer orders. How much is it? Use the menu.</p>');if(!ST.read)speak(order);
+}
+
+/* 5. Le Juste Prix: guess the price, the screen answers "plus" or "moins" */
+function startPrix(){
+ const me=S,items=shuffle(PRIX).slice(0,Math.max(3,Math.min(10,+ST.rounds||5)));let i=0,price,hist;
+ const newItem=()=>{const [,, lo,hi]=items[i];price=lo+Math.floor(Math.random()*(hi-lo+1));hist=[]};
+ const draw=msg=>{if(!alive(me))return;const [name,pic,lo,hi]=items[i],t=cur();
+  $('#board').innerHTML=`<div style="text-align:center"><p class="note">Object ${i+1} of ${items.length} · price between ${lo} and ${hi} €</p><div style="font-size:110px">${pic}</div><p class="big">Combien coûte ${esc(name)} ?</p>
+   <p class="big" style="color:${msg&&msg.c||'#23408e'};min-height:44px">${msg?esc(msg.t):''}</p>
+   <form id="pf" class="row" style="justify-content:center"><input class="in" id="pg" type="number" min="1" max="999" inputmode="numeric" style="max-width:160px;font-size:30px;text-align:center" aria-label="Your guess in euros"><span class="big">€</span><button class="btn grn">Guess</button></form>
+   <div class="chips" style="justify-content:center;margin-top:12px">${hist.map(([g,s])=>`<span class="chip">${g} € ${s==='+'?'⬆️ plus':'⬇️ moins'}</span>`).join('')}</div></div>`;
+  showTurn();renderScores();$('#pg').focus();
+  $('#pf').onsubmit=e=>{e.preventDefault();const g=Math.round(+$('#pg').value);if(!g)return;
+   if(g===price){t.score++;fx(true);confetti();speak(`${g} euros ! C’est le juste prix !`);draw({t:`${g} € — C’est le juste prix ! +1 ${t.name}`,c:'#2a9d6f'});
+    setTimeout(()=>{if(!alive(me))return;nextTurn();i++;if(i>=items.length)return finish();newItem();draw();speak(`Combien coûte ${items[i][0]} ?`)},2200)}
+   else{const s=g<price?'+':'-';hist.push([g,s]);fx(false);speak(`${g} euros ? C’est ${s==='+'?'plus':'moins'} !`);nextTurn();draw({t:`${g} € ? C’est ${s==='+'?'plus ⬆️':'moins ⬇️'} !`,c:'#e6394a'})}}};
+ newItem();draw();speak(`Combien coûte ${items[0][0]} ?`);
+}
+
+/* 6. Dessine-moi: one student draws, teams guess the French word */
+function startDraw(){
+ const me=S,ws=shuffle([...new Set(pool().filter(q=>q.word).map(q=>q.word))]),total=Math.min(ws.length,Math.max(1,(+ST.rounds||3)*S.teams.length));let i=0,shown=false,tm=null,left=60;
+ const stop=()=>{clearInterval(tm);tm=null};
+ const draw=()=>{if(!alive(me)){stop();return}const w=ws[i],t=cur();
+  $('#board').innerHTML=`<div style="text-align:center"><p class="note">Word ${i+1} of ${total} · <b style="color:${t.color}">${esc(t.name)}</b> draws, the other teams guess in French</p>
+   <div class="row" style="justify-content:center;margin:6px 0"><button class="btn yel" id="dsh">${shown?'Hide the word':'Show the word to the drawer'}</button><span class="big" id="dt" style="min-width:90px">⏱ ${left}</span><button class="btn red" id="dgo">${tm?'Pause':'Start 60 s'}</button></div>
+   <p class="big" id="dw" style="min-height:44px">${shown?esc(w):'• • •'}</p>
+   <canvas id="dc" width="900" height="420" style="width:100%;max-width:900px;background:#fff;border:3px solid #d5dcea;border-radius:16px;touch-action:none;cursor:crosshair"></canvas>
+   <div class="row" style="justify-content:center;margin-top:8px">${['#18213f','#e6394a','#2f6fe4','#2a9d6f','#e89a00'].map(c=>`<button class="mini" data-pc="${c}" style="width:40px;height:40px;background:${c};border-color:${c}" aria-label="Colour"></button>`).join('')}<button class="mini" id="dclr">Clear</button></div>
+   <p class="note" style="margin-top:10px">Who guessed the word?</p><div class="row" style="justify-content:center">${S.teams.map((x,n)=>`<button class="btn" data-t="${n}" style="background:${x.color}">${esc(x.name)} +1</button>`).join('')}<button class="btn ghost" id="dskip">Nobody · next word</button></div></div>`;
+  const cv=$('#dc'),c=cv.getContext('2d');c.lineWidth=7;c.lineCap='round';c.strokeStyle='#18213f';let down=false;
+  const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]};
+  cv.onpointerdown=e=>{down=true;cv.setPointerCapture(e.pointerId);const[x,y]=pt(e);c.beginPath();c.moveTo(x,y)};
+  cv.onpointermove=e=>{if(!down)return;const[x,y]=pt(e);c.lineTo(x,y);c.stroke()};cv.onpointerup=cv.onpointercancel=()=>down=false;
+  $$('#board [data-pc]').forEach(b=>b.onclick=()=>c.strokeStyle=b.dataset.pc);$('#dclr').onclick=()=>c.clearRect(0,0,cv.width,cv.height);
+  $('#dsh').onclick=()=>{shown=!shown;$('#dsh').textContent=shown?'Hide the word':'Show the word to the drawer';$('#dw').textContent=shown?w:'• • •'};
+  $('#dgo').onclick=()=>{if(tm){stop();$('#dgo').textContent='Start';return}if(left<=0)left=60;$('#dgo').textContent='Pause';tm=setInterval(()=>{if(!alive(me)||!$('#dt')){stop();return}left--;$('#dt').textContent='⏱ '+left;if(left<=0){stop();fx(false);$('#dt').textContent='⏱ Time!'}},1000)};
+  const next=()=>{stop();left=60;shown=false;nextTurn();i++;if(i>=total)return finish();draw();showTurn()};
+  $$('#board [data-t]').forEach(b=>b.onclick=()=>{S.teams[+b.dataset.t].score++;renderScores();fx(true);confetti();speak(w);setTimeout(next,900)});
+  $('#dskip').onclick=()=>{const q=pool().find(x=>x.word===w);if(q)mistake(q,'(not guessed)');speak(w);next()}};
+ renderScores();showTurn();setHint('Draw on the board or on paper. No letters or numbers!');draw();
+}
+
+/* 7. Vrai ou Faux express: stand up for vrai, sit down for faux */
+function startVF(){
+ const me=S,ws=[...new Map(pool().filter(q=>q.word&&(q.pic||q.en)).map(q=>[q.word,q])).values()],rounds=shuffle(ws).slice(0,Math.min(12,ws.length));let i=0,right=0,tm=null;
+ const round=()=>{if(!alive(me))return;if(i>=rounds.length){S.msg='Fini !';S.extra=`${rounds.length} sentences`;return finish()}
+  const q=rounds[i],truth=Math.random()<.5,shown=truth?q.word:shuffle(ws.filter(x=>x.word!==q.word))[0].word;let t=10;
+  const paint=rev=>{$('#board').innerHTML=`<div style="text-align:center"><p class="note">Sentence ${i+1} of ${rounds.length} · 🧍 stand up = VRAI · 🪑 sit down = FAUX</p>${picHTML(q.pic)}${q.en&&!q.pic?`<p class="big">${esc(clueText(q))}</p>`:''}
+   <p class="big" style="font-size:44px">= ${esc(shown)} ?</p>${rev?`<p class="big" style="font-size:56px;color:${truth?'#2a9d6f':'#e6394a'}">${truth?'VRAI ✔':'FAUX ✘'}</p>${truth?'':`<p class="big">✔ ${esc(q.word)}</p>`}`:`<p class="big" id="vft" style="font-size:56px">${t}</p>`}
+   <div class="row" style="justify-content:center;margin-top:10px">${rev?'<button class="btn grn" id="vfn">Next</button>':'<button class="btn yel" id="vfr">Reveal now</button>'}</div></div>`;
+   if(rev){$('#vfn').onclick=()=>{i++;round()}}else $('#vfr').onclick=reveal};
+  const reveal=()=>{clearInterval(tm);if(!alive(me))return;fx(truth);speak(q.word);paint(true)};
+  paint(false);speak(shown);tm=setInterval(()=>{if(!alive(me)||!$('#vft')){clearInterval(tm);return}t--;$('#vft').textContent=t;if(t<=0)reveal()},1000)};
+ round();
+}
+
+GAMES.push(
+ {id:'wordle',name:'Le Mot mystère',desc:'Wordle in French: find the word in 6 tries.',mode:'class',need:'words',start:startWordle,direct:1},
+ {id:'who',name:'Qui suis-je ?',desc:'Riddles in French, one clue at a time. Fewer clues = more points.',mode:'team',start:startWho,direct:1},
+ {id:'escape',name:'Escape la classe',desc:'Answer to open 5 locks, then type the secret code.',mode:'class',start:startEscape,direct:1},
+ {id:'resto',name:'Le Restaurant',desc:'Listen to the café order and find the total in euros.',mode:'team',rounds:1,ask:askResto,start:startResto},
+ {id:'prix',name:'Le Juste Prix',desc:'Guess the price. The screen says plus or moins in French.',mode:'team',start:startPrix,direct:1},
+ {id:'draw',name:'Dessine-moi',desc:'Pictionary: one team draws, the others guess the French word.',mode:'team',need:'words',start:startDraw,direct:1},
+ {id:'vf',name:'Vrai ou Faux',desc:'Stand up for vrai, sit down for faux. 10 seconds each.',mode:'class',need:'words4',start:startVF,direct:1}
+);
+Object.assign(ART,{
+ wordle:'<svg viewBox="0 0 90 70">'+['M','O','T','S'].map((l,i)=>`<rect x="${6+i*20}" y="22" width="18" height="22" rx="4" fill="${['#2a9d6f','#e89a00','#8a94a6','#2a9d6f'][i]}"/><text x="${15+i*20}" y="38" font-size="13" font-weight="800" text-anchor="middle" fill="#fff">${l}</text>`).join('')+'</svg>',
+ who:'<svg viewBox="0 0 80 70"><circle cx="40" cy="34" r="26" fill="#9b5de5"/><text x="40" y="47" font-size="36" font-weight="800" text-anchor="middle" fill="#fff">?</text></svg>',
+ escape:'<svg viewBox="0 0 80 70"><path d="M28 30V20a12 12 0 0 1 24 0v10" fill="none" stroke="#55606f" stroke-width="6"/><rect x="20" y="28" width="40" height="32" rx="7" fill="#ffc93c"/><circle cx="40" cy="42" r="4" fill="#18213f"/><rect x="38" y="44" width="4" height="9" fill="#18213f"/></svg>',
+ resto:'<svg viewBox="0 0 80 70"><rect x="14" y="10" width="52" height="52" rx="6" fill="#fffaf0" stroke="#8d5524" stroke-width="3"/><text x="40" y="34" font-size="18" text-anchor="middle">🥐</text><text x="40" y="54" font-size="11" font-weight="800" text-anchor="middle" fill="#8d5524">1,50 €</text></svg>',
+ prix:'<svg viewBox="0 0 80 70"><rect x="10" y="16" width="60" height="38" rx="8" fill="#2a9d6f"/><text x="40" y="42" font-size="18" font-weight="800" text-anchor="middle" fill="#fff">? €</text></svg>',
+ draw:'<svg viewBox="0 0 80 70"><rect x="8" y="8" width="64" height="48" rx="6" fill="#fff" stroke="#23408e" stroke-width="3"/><path d="M18 44 Q28 18 40 36 T62 22" fill="none" stroke="#e6394a" stroke-width="4" stroke-linecap="round"/><rect x="52" y="48" width="20" height="6" rx="3" fill="#ffc93c" transform="rotate(-30 62 51)"/></svg>',
+ vf:'<svg viewBox="0 0 80 70"><rect x="6" y="18" width="32" height="34" rx="8" fill="#2a9d6f"/><text x="22" y="42" font-size="20" font-weight="800" text-anchor="middle" fill="#fff">✔</text><rect x="42" y="18" width="32" height="34" rx="8" fill="#e6394a"/><text x="58" y="42" font-size="20" font-weight="800" text-anchor="middle" fill="#fff">✘</text></svg>'
+});
+
 GAMES.forEach(g=>g.art=ART[g.id]);
 const REG=[['sky','#8ecae6','<rect x="0" y="0" width="400" height="200"/>',30,30],['sun','#ffc93c','<circle cx="335" cy="58" r="32"/>',335,64],['cloud','#e9f5ff','<ellipse cx="120" cy="50" rx="46" ry="18"/>',120,56],['balloon','#9b5de5','<ellipse cx="235" cy="72" rx="22" ry="28"/>',235,78],['hill','#74c69d','<path d="M0 200 Q110 110 230 200Z"/>',90,180],['hill2','#52b788','<path d="M170 200 Q300 100 400 180 V200Z"/>',330,178],['grass','#95d5b2','<rect x="0" y="200" width="400" height="100"/>',30,285],['house','#f4a261','<rect x="70" y="150" width="110" height="90"/>',95,230],['roof','#e6394a','<path d="M60 150 L125 100 L190 150Z"/>',125,138],['door','#8d5524','<rect x="112" y="195" width="26" height="45"/>',125,222],['win','#caf0f8','<rect x="80" y="165" width="26" height="22"/>',93,181],['win2','#caf0f8','<rect x="144" y="165" width="26" height="22"/>',157,181],['trunk','#7f5539','<rect x="270" y="185" width="16" height="60"/>',278,230],['tree','#2d6a4f','<circle cx="278" cy="165" r="36"/>',278,170],['path','#e9c46a','<path d="M112 240 L138 240 L190 300 L60 300Z"/>',125,280]];
 function bigArt(id,t){return `<div style="display:grid;place-items:center;min-height:340px;text-align:center"><div style="width:min(70%,320px)">${ART[id].replace('<svg','<svg style="width:100%;height:auto"')}</div><p class="hint">${esc(t)}</p></div>`}
