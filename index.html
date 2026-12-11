@@ -325,6 +325,39 @@ table.rv{width:100%;border-collapse:collapse;margin-top:10px;text-align:left}tab
 .stl button[aria-pressed=true]{border-color:var(--red);box-shadow:0 0 0 3px var(--yel)}
 .stl i{display:block;height:70px}.stl span{display:block;padding:8px 10px}
 </style>
+<style>
+/* Worksheets */
+.wsout{display:grid;gap:22px;justify-items:center;padding:0 10px 40px}
+.wspage{background:#fff;color:#111;width:min(210mm,100%);min-height:297mm;padding:14mm 14mm 12mm;box-shadow:0 6px 30px #0003;font:15px/1.5 Nunito,system-ui,sans-serif;position:relative}
+.wshead h1{font:400 30px "Lilita One",system-ui;margin:8px 0 4px}.wsfields{display:flex;flex-wrap:wrap;gap:10px 22px;font-weight:700;font-size:14px}.wsfields i{display:inline-block;border-bottom:1.5px solid #444;width:140px;height:1em}
+.wsec{margin-top:16px;break-inside:avoid}.wsec h2{font:400 19px "Lilita One",system-ui;display:flex;gap:10px;align-items:center;margin:0 0 8px}.wsec h2 span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#111;color:#fff;font-size:15px;flex:none}
+.wsec ol{margin:0;padding-left:22px}.wsec li{margin:6px 0}
+.wl2{display:inline-block;border-bottom:1.5px solid #555;min-width:150px;height:1.2em;vertical-align:bottom}
+.wem{font-size:20px}.wem.big{font-size:44px;line-height:1.1}
+.wgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.wpic{border:1.5px solid #bbb;border-radius:10px;padding:8px;display:grid;justify-items:center;gap:6px}.wpic .wl2{min-width:85%}
+.wmatch{display:grid;grid-template-columns:1fr 1fr;gap:30px}.wbox{display:inline-block;width:26px;height:22px;border:1.5px solid #555;border-radius:5px;vertical-align:middle;margin-left:6px}
+.wbank{border:2px dashed #888;border-radius:10px;padding:8px 12px;margin-bottom:10px;font-weight:700;text-align:center}
+.wsort{width:100%;border-collapse:collapse}.wsort th,.wsort td{border:1.5px solid #888;padding:6px;height:30px}.wsort th{background:#f1f1f1}
+.wsrow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:start}.wsec .wsrow>.wcross{flex:none}
+.wsearch{border-collapse:collapse;font:700 15px monospace}.wsearch td{width:24px;height:24px;text-align:center;border:1px solid #ccc}.wsearch td.hit{background:#ffe27a}
+.wlist{columns:1;margin:0;padding-left:18px}.wclues ul{list-style:none;padding:0;margin:4px 0 10px}
+.wcross{display:grid;gap:2px;width:100%}.wcc{aspect-ratio:1;border:1.5px solid #222;position:relative;display:grid;place-items:center;font:400 16px "Lilita One",system-ui}.wcc i{position:absolute;top:0;left:2px;font:700 9px Nunito,sans-serif;font-style:normal}
+.wcols{columns:2;column-gap:28px}.wcols li{break-inside:avoid}.wword{font:700 17px monospace;letter-spacing:1px;margin-left:6px}
+.wtr{width:100%;border-collapse:collapse}.wtr th,.wtr td{border:1.5px solid #888;padding:6px 10px;height:32px;width:50%}
+.wgap{display:inline-block;border-bottom:1.5px solid #333;width:110px;height:1.1em;vertical-align:bottom}
+.wtiles{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}.wtiles span{border:1.5px solid #555;border-radius:6px;padding:1px 8px}.wsec li .wl2{display:block;min-width:0;width:100%;margin-top:6px}
+.wopts{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:3px}
+.wsfoot{position:absolute;bottom:6mm;left:14mm;right:14mm;font-size:11px;color:#888;text-align:right}
+.wkey{font-size:14px}.wkey .wsearch td{width:20px;height:20px;font-size:12px}.wskey{min-height:auto}
+.ws-ludique .wshead{background:linear-gradient(90deg,#23408e,#2f6fe4);color:#fff;margin:-14mm -14mm 0;padding:10mm 14mm 8mm;border-radius:0 0 26px 26px}.ws-ludique .wsfields i{border-color:#fff}
+.ws-ludique .wsec{border:2.5px solid #e3e8f8;border-radius:18px;padding:12px 14px}.ws-ludique .wsec h2{color:#23408e}.ws-ludique .wsec:nth-of-type(3n+1) h2 span{background:#e6394a}.ws-ludique .wsec:nth-of-type(3n+2) h2 span{background:#2f6fe4}.ws-ludique .wsec:nth-of-type(3n) h2 span{background:#e89a00}
+.ws-cahier .wspage{background:repeating-linear-gradient(#fff 0 23px,#c9d8f2 23px 24px);background-color:#fff;border-left:0}.ws-cahier .wspage::before{content:"";position:absolute;top:0;bottom:0;left:12mm;border-left:2px solid #e57373}
+.ws-cahier .wsec h2{color:#1f3f8f}.ws-cahier .wsec h2 span{background:#1f3f8f}
+.ws-eco .wshead h1,.ws-eco .wsec h2{font-family:Nunito,system-ui;font-weight:800}.ws-eco .wsec h2 span{background:none;color:#111;border:1.5px solid #111}.ws-eco .wsearch td.hit{background:none;outline:2px solid #111}.ws-eco .wsort th{background:none}.ws-eco .wpic{border-color:#ddd}
+@media(max-width:700px){.wgrid{grid-template-columns:repeat(2,1fr)}.wsrow,.wmatch{grid-template-columns:1fr}.wcols{columns:1}.wspage{padding:16px;min-height:0}}
+@media print{body{background:#fff!important}body>header,.wsctl,.toast,.modal,#tmw{display:none!important}main{max-width:none!important}.wsout{padding:0;gap:0;display:block}.wspage{box-shadow:none;width:auto;min-height:0;margin:0;padding:10mm 12mm 14mm}.wspage+.wspage{break-before:page}
+ .ws-ludique .wshead,.ws-cahier .wspage,.wsearch td.hit,.ws-ludique .wsec h2 span,.wsec h2 span{-webkit-print-color-adjust:exact;print-color-adjust:exact}.wsfoot{position:static;margin-top:10px}@page{size:A4;margin:0}}
+</style>
 <script>
 {
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -921,6 +954,74 @@ function swapModal(id){
 const GSTYLES=[['fete','Fête','linear-gradient(90deg,#23408e 33%,#fff 33% 66%,#e6394a 66%)'],['espace','Espace','linear-gradient(160deg,#0d1433,#2a1b5c)'],['jungle','Jungle','linear-gradient(#cdeeb8,#3fa66a)'],['ocean','Océan','linear-gradient(#7fd3f5,#0d7fb8)'],['bonbons','Bonbons','repeating-linear-gradient(45deg,#ffd6ec 0 12px,#fff0f8 12px 24px)'],['tableau','Tableau noir','linear-gradient(#3a5a48,#2e4a3b)']];
 function styleModal(){const m=popup(),cur=ST.gstyle||'fete';m.innerHTML=`<div class="mbox wide" role="dialog" aria-modal="true" aria-label="Game style"><div class="row" style="justify-content:space-between"><h3>Game style</h3><button class="mini" data-x>Close</button></div><p class="muted" style="margin-top:0">Change how the games look. Your choice is kept for the next games.</p><div class="stl">${GSTYLES.map(([k,n,bg])=>`<button data-gs="${k}" aria-pressed="${k===cur}"><i style="background:${bg}"></i><span>${n}</span></button>`).join('')}</div></div>`;
  m.addEventListener('click',e=>{const b=e.target.closest('[data-gs]');if(!b)return;ST.gstyle=b.dataset.gs;save();const g=$('.game');if(g)g.dataset.style=ST.gstyle;m.querySelectorAll('[data-gs]').forEach(x=>x.setAttribute('aria-pressed',x===b));toast('Style: '+GSTYLES.find(s=>s[0]===ST.gstyle)[1])})}
+/* ---------- WORKSHEETS (Dec 2026): printable, best-fit exercises from the lesson ---------- */
+const WSTYLES=[['ludique','Ludique','Colourful titles and rounded boxes'],['classique','Classique','Clean black and white'],['cahier','Cahier','French notebook lines and a red margin'],['eco','Éco','Thin lines, saves ink']];
+const WTYPES={
+ pics:['Write the word under the picture','Picture labels'],match:['Match the French and the English','Matching'],sort:['Sort the words into groups','Sorting'],
+ search:['Find the words in the grid','Word search'],cross:['Crossword','Crossword'],missing:['Fill in the missing letters','Missing letters'],
+ scramble:['Unscramble the words','Scrambled words'],translate:['Translate the words','Translation'],gap:['Fill in the gaps with the words in the box','Gap fill'],
+ order:['Put the words in order to make a sentence','Sentence order'],mcq:['Circle the right answer','Multiple choice']
+};
+function wsData(set){
+ const base=set.title.replace(/ · (phrases|questions)$/,''),sibs=STUDENT?[set]:[set,...DB.sets.filter(s=>s!==set&&(s.title===base||s.title===base+' · phrases'||s.title===base+' · questions'))];
+ const P=sibs.flatMap(buildPool),WP=sibs.some(s=>s.type==='words')?sibs.filter(s=>s.type==='words').flatMap(buildPool):P,words=[...new Map(WP.filter(q=>q.word).map(q=>[q.word,q])).values()];
+ return {title:base,sibs,P,words,clued:words.filter(q=>q.en||q.pic),pics:words.filter(q=>q.pic&&!isURL(q.pic)),cats:[...new Set(words.filter(q=>q.cat).map(q=>q.cat))],
+  sents:[...new Map(P.filter(q=>q.kind==='build').map(q=>[q.answerText,q])).values()],qs:P.filter(q=>q.kind!=='build'&&!/^(How do you say|Which word matches)/.test(q.prompt||''))};
+}
+function wsBest(d){
+ const R=[],add=(k,sc)=>{if(sc>0)R.push([k,sc])};
+ add('pics',d.pics.length>=4?95:0);add('sort',d.cats.length>=2&&d.words.length>=6?92:0);add('match',d.clued.filter(q=>q.en).length>=4?90:0);
+ add('gap',d.sents.length>=3?89:0);add('cross',d.clued.length>=4?80:0);add('search',d.words.length>=5?76:0);add('order',d.sents.length>=2?72:0);
+ add('mcq',d.qs.length>=3?85:d.P.length>=4?50:0);add('missing',d.clued.length>=4?60:0);add('scramble',d.clued.length>=4?55:0);add('translate',d.clued.filter(q=>q.en).length>=4?58:0);
+ return R.sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+}
+const wsLine='<span class="wl2"></span>';
+const wsClue=q=>`${q.pic&&!isURL(q.pic)?`<span class="wem">${esc(q.pic)}</span> `:''}${esc(q.en||'')}`;
+function wsSection(k,d,n){
+ const W=shuffle(d.words).slice(0,n),C=shuffle(d.clued).slice(0,n),L=(i)=>'abcdefghijklmnop'[i];let h='',key='';
+ if(k==='pics'){const it=shuffle(d.pics).slice(0,Math.min(n,12));h=`<div class="wgrid">${it.map(q=>`<div class="wpic"><span class="wem big">${esc(q.pic)}</span>${wsLine}</div>`).join('')}</div>`;key=it.map(q=>`${esc(q.pic)} ${esc(q.word)}`).join(' · ')}
+ else if(k==='match'){const it=shuffle(d.clued.filter(q=>q.en)).slice(0,Math.min(n,10)),r=shuffle(it);h=`<div class="wmatch"><ol>${it.map(q=>`<li>${esc(q.word)} <span class="wbox"></span></li>`).join('')}</ol><ol type="a">${r.map(q=>`<li>${esc(q.en)}</li>`).join('')}</ol></div>`;key=it.map((q,i)=>`${i+1}-${L(r.indexOf(q))}`).join(' · ')}
+ else if(k==='sort'){const it=shuffle(d.words.filter(q=>q.cat)).slice(0,Math.min(18,n*2)),cs=[...new Set(it.map(q=>q.cat))];h=`<div class="wbank">${shuffle(it).map(q=>esc(q.word)).join(' · ')}</div><table class="wsort"><tr>${cs.map(c=>`<th>${esc(c)}</th>`).join('')}</tr>${[...Array(Math.max(...cs.map(c=>it.filter(q=>q.cat===c).length)))].map(()=>`<tr>${cs.map(()=>'<td></td>').join('')}</tr>`).join('')}</table>`;key=cs.map(c=>`<b>${esc(c)}:</b> ${it.filter(q=>q.cat===c).map(q=>esc(q.word)).join(', ')}`).join('<br>')}
+ else if(k==='search'){const ws=[...new Map(W.map(q=>[plain(core(q.word)).toUpperCase().replace(/[^A-Z]/g,''),q])).entries()].filter(([s])=>s.length>=3&&s.length<=11).slice(0,10);const N=Math.max(10,Math.min(14,Math.max(...ws.map(([s])=>s.length))+3)),g=Array.from({length:N},()=>Array(N).fill('')),pl=[];
+  for(const[s,q] of ws.sort((a,b)=>b[0].length-a[0].length)){for(let t=0;t<400;t++){const[dr,dc]=[[0,1],[1,0],[1,1]][Math.random()*3|0];const r0=Math.random()*(dr?N-s.length+1:N)|0,c0=Math.random()*(dc?N-s.length+1:N)|0,cells=[...s].map((_,i)=>[r0+dr*i,c0+dc*i]);if(cells.every(([r,c],i)=>!g[r][c]||g[r][c]===s[i])){cells.forEach(([r,c],i)=>g[r][c]=s[i]);pl.push({q,cells});break}}}
+  const hit=new Set(pl.flatMap(p=>p.cells.map(([r,c])=>r*N+c))),AB='ABCDEFGHIJLMNOPRSTUV',full=g.map(r=>r.map(c=>c||AB[Math.random()*AB.length|0]));
+  const tab=(mark)=>`<table class="wsearch">${full.map((r,i)=>`<tr>${r.map((c,j)=>`<td class="${mark&&hit.has(i*N+j)?'hit':''}">${c}</td>`).join('')}</tr>`).join('')}</table>`;
+  h=`<div class="wsrow">${tab(0)}<ul class="wlist">${pl.map(p=>`<li>${p.q.pic&&!isURL(p.q.pic)?`<span class="wem">${esc(p.q.pic)}</span> `:''}${esc(core(p.q.word))}</li>`).join('')}</ul></div>`;key=tab(1)}
+ else if(k==='cross'){const src=[...new Map(d.clued.map(q=>{const s=lettersOf(core(q.word)).join('');return [s,{s,q}]})).values()].filter(x=>x.s.length>=2&&x.s.length<=12);let X=null;for(let t=0;t<12;t++){const c=makeCross(shuffle(src).sort((a,b)=>b.s.length-a.s.length+(Math.random()-.5)*4));if(!X||c.placed.length>X.placed.length)X=c}
+  const num={};X.placed.forEach(p=>num[p.r+','+p.c]=p.n);const grid=fill=>`<div class="wcross" style="grid-template-columns:repeat(${X.C},1fr);width:${Math.min(X.C*30,420)}px;max-width:100%">${X.grid.flatMap((row,r)=>row.map((ch,c)=>ch?`<div class="wcc">${num[r+','+c]?`<i>${num[r+','+c]}</i>`:''}${fill?ch:''}</div>`:'<div></div>')).join('')}</div>`;
+  const cl=dd=>X.placed.filter(p=>p.d===dd).sort((a,b)=>a.n-b.n).map(p=>`<li><b>${p.n}.</b> ${wsClue(p.q)} (${p.s.length})</li>`).join('');
+  h=`<div class="wsrow">${grid(0)}<div class="wclues"><b>Horizontalement →</b><ul>${cl('a')}</ul><b>Verticalement ↓</b><ul>${cl('d')}</ul></div></div>`;key=grid(1)}
+ else if(k==='missing'){const it=C.filter(q=>lettersOf(q.word).length>=3);h=`<ol class="wcols">${it.map(q=>{const ch=[...q.word];const idx=shuffle(ch.map((c,i)=>/\p{L}/u.test(c)?i:-1).filter(i=>i>=0)).slice(0,Math.max(1,Math.round(lettersOf(q.word).length*.4)));return `<li>${wsClue(q)} <span class="wword">${ch.map((c,i)=>idx.includes(i)?'_':esc(c)).join(' ')}</span></li>`}).join('')}</ol>`;key=it.map(q=>esc(q.word)).join(' · ')}
+ else if(k==='scramble'){const it=C.filter(q=>lettersOf(core(q.word)).length>=3);h=`<ol class="wcols">${it.map(q=>{const w=core(q.word),art=q.word.slice(0,q.word.length-w.length);let s=w;for(let t=0;t<10&&s===w;t++)s=shuffle([...w.replace(/\s/g,'')]).join('');return `<li>${wsClue(q)} <span class="wword">${esc(art)}${esc(s.toLowerCase())}</span> ${wsLine}</li>`}).join('')}</ol>`;key=it.map(q=>esc(q.word)).join(' · ')}
+ else if(k==='translate'){const it=shuffle(d.clued.filter(q=>q.en)).slice(0,n);h=`<table class="wtr"><tr><th>Français</th><th>English</th></tr>${it.map((q,i)=>i%2?`<tr><td>${esc(q.word)}</td><td></td></tr>`:`<tr><td></td><td>${esc(q.en)}</td></tr>`).join('')}</table>`;key=it.map(q=>`${esc(q.word)} = ${esc(q.en)}`).join(' · ')}
+ else if(k==='gap'){const it=shuffle(d.sents).slice(0,n).map(q=>{const tk=q.tokens.map(t=>{const m=t.match(/^([«“"(]*)(.*?)([.,!?;:»”")]*)$/);return {pre:m[1],w:m[2],post:m[3]}});const cand=tk.map((t,i)=>({i,s:plain(t.w.toLowerCase()).replace(/^.*['’]/,'')})).filter(c=>c.s.length>=3&&!STOP.has(c.s));const g=cand.length?shuffle(cand.sort((a,b)=>b.s.length-a.s.length).slice(0,3))[0].i:0;return {tk,g}});
+  h=`<div class="wbank">${shuffle(it.map(x=>x.tk[x.g].w)).map(esc).join(' · ')}</div><ol>${it.map(x=>`<li>${x.tk.map((t,i)=>i===x.g?`${esc(t.pre)}<span class="wgap"></span>${esc(t.post)}`:esc(t.pre+t.w+t.post)).join(' ')}</li>`).join('')}</ol>`;key=it.map((x,i)=>`${i+1}. ${esc(x.tk[x.g].w)}`).join(' · ')}
+ else if(k==='order'){const it=shuffle(d.sents.filter(q=>q.tokens.length<=12)).slice(0,Math.min(n,8));h=`<ol>${it.map(q=>{let s=q.tokens;for(let t=0;t<10&&s.join(' ')===q.answerText;t++)s=shuffle(q.tokens);return `<li><div class="wtiles">${s.map(t=>`<span>${esc(t)}</span>`).join('')}</div>${wsLine}</li>`}).join('')}</ol>`;key=it.map((q,i)=>`${i+1}. ${esc(q.answerText)}`).join('<br>')}
+ else if(k==='mcq'){const src=d.qs.length>=3?d.qs:d.P;const it=shuffle(src).slice(0,n).map(q=>fixMC(mcOf(q,d.P))).filter(m=>m.opts.length>=2);h=`<ol>${it.map(m=>`<li><div>${m.pic&&!isURL(m.pic)?`<span class="wem">${esc(m.pic)}</span> `:''}${esc(m.prompt||m.q.prompt||'')}</div><div class="wopts">${m.opts.map((o,i)=>`<span>${L(i)}) ${esc(o.t)}</span>`).join('')}</div></li>`).join('')}</ol>`;key=it.map((m,i)=>`${i+1}-${L(m.opts.findIndex(o=>o.ok))}`).join(' · ')}
+ return {h,key};
+}
+let WS=null;
+function viewWorksheet(id){
+ const set=(STUDENT&&STUDENT.id===id)?STUDENT:DB.sets.find(s=>s.id===id);if(!set)return viewLibrary();
+ if(S){S.over=true;S.done=true}
+ const d=wsData(set),best=wsBest(d);
+ if(!WS||WS.id!==id)WS={id,types:best.slice(0,best.length>=4?4:3),n:8,style:ST.wstyle||'ludique',key:true,seed:0};
+ window.scrollTo(0,0);
+ const draw=()=>{const secs=WS.types.filter(k=>best.includes(k)).map(k=>({k,...wsSection(k,d,WS.n)}));
+  app.innerHTML=`<section class="band wsctl"><div class="hero"><div><h1>Worksheet</h1><p class="muted" style="margin:6px 0 0">${esc(d.title)} · Jouons picked the best exercises for this lesson. Change them if you like.</p></div><div class="row"><button class="btn ghost" data-act="play" data-id="${id}">Back to games</button><button class="btn" id="wsnew">New version</button><button class="btn red" id="wsprint">Print or save as PDF</button></div></div>
+  <div class="panel"><div class="row" style="align-items:flex-start;gap:18px"><div style="flex:2;min-width:260px"><b>Exercises</b><div class="chips" style="margin-top:8px">${best.map(k=>`<button class="chip ${WS.types.includes(k)?'sel':''}" data-wt="${k}">${WS.types.includes(k)?'✓ ':''}${WTYPES[k][1]}${best.indexOf(k)<3?' ★':''}</button>`).join('')}</div><p class="note">★ = best fit for this lesson</p></div>
+  <div style="flex:1;min-width:200px"><b>Style</b><div class="chips" style="margin-top:8px">${WSTYLES.map(([k,n,t])=>`<button class="chip ${WS.style===k?'sel':''}" data-ws="${k}" title="${esc(t)}">${n}</button>`).join('')}</div>
+  <div class="row" style="margin-top:10px"><label class="f" style="display:flex;gap:8px;align-items:center">Items<select class="in" id="wsn" style="width:auto">${[5,8,10,12].map(x=>`<option ${x===WS.n?'selected':''}>${x}</option>`).join('')}</select></label><label class="ck"><input type="checkbox" id="wsk" ${WS.key?'checked':''}> Answer key</label></div></div></div></div></section>
+  <div class="wsout ws-${WS.style}"><article class="wspage"><div class="wshead"><div class="wsfields"><span>Nom / Name: <i></i></span><span>Classe: <i></i></span><span>Date: <i></i></span></div><h1>${esc(d.title)}</h1></div>
+  ${secs.map((s,i)=>`<section class="wsec"><h2><span>${i+1}</span>${WTYPES[s.k][0]}</h2>${s.h}</section>`).join('')}<footer class="wsfoot">Jouons ! · ${esc(d.title)}</footer></article>
+  ${WS.key?`<article class="wspage wskey"><div class="wshead"><h1>Corrigé · Answer key</h1><p>${esc(d.title)}</p></div>${secs.map((s,i)=>`<section class="wsec"><h2><span>${i+1}</span>${WTYPES[s.k][1]}</h2><div class="wkey">${s.key}</div></section>`).join('')}</article>`:''}</div>`;
+  $$('[data-wt]').forEach(b=>b.onclick=()=>{const k=b.dataset.wt;WS.types=WS.types.includes(k)?WS.types.filter(x=>x!==k):[...WS.types,k];if(!WS.types.length)WS.types=[k];draw()});
+  $$('[data-ws]').forEach(b=>b.onclick=()=>{WS.style=b.dataset.ws;ST.wstyle=WS.style;save();draw()});
+  $('#wsn').onchange=e=>{WS.n=+e.target.value;draw()};$('#wsk').onchange=e=>{WS.key=e.target.checked;draw()};
+  $('#wsnew').onclick=()=>{draw();toast('New version made')};$('#wsprint').onclick=()=>{try{window.print()}catch(e){toast('Use Ctrl+P to print')}}};
+ if(!best.length){app.innerHTML=`<section class="band"><div class="empty"><h2>Not enough in this lesson for a worksheet</h2><p class="muted">Add a few words with meanings or some sentences.</p><button class="btn" data-act="play" data-id="${id}">Back</button></div></section>`;return}
+ draw();
+}
 const lessonArt='<svg viewBox="0 0 80 80" aria-hidden="true"><rect x="10" y="6" width="46" height="60" rx="6" fill="#fff" stroke="#23408e" stroke-width="3"/><path d="M19 20h28M19 30h28M19 40h20" stroke="#23408e" stroke-width="4" stroke-linecap="round"/><circle cx="56" cy="56" r="18" fill="#e6394a"/><path d="M48 56h16M56 48v16" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>';
 function lessonModal(file,auto=true,link=''){
  if(STUDENT)return;const m=popup();let L=null,name='';
@@ -1170,7 +1271,7 @@ function viewSetup(id){
  <label class="ck"><input type="checkbox" data-s="show" ${ST.show?'checked':''}>Show the right answer after a mistake</label>
  <label class="ck"><input type="checkbox" data-s="read" ${ST.read?'checked':''}>Read questions aloud (French voice)</label>
  <label class="ck"><input type="checkbox" data-s="strict" ${ST.strict?'checked':''}>Accents must be exact when typing</label></div></div>
- <div class="panel"><h2>Choose a game</h2><div class="games">${GAMES.map((g,i)=>{const why=gameAvail(g,p);return `<button class="gcard" data-act="go" data-g="${g.id}" data-id="${set.id}" ${why?'disabled':''} title="${esc(why)}"><div class="gart" style="background:${BG[i%6]}">${g.art}</div><div class="gtxt"><b>${g.name}</b><span>${esc(why||g.desc)}</span><div class="tags" style="margin-top:6px">${!why&&BEST.includes(g.id)?`<span class="tag t3">${BEST[0]===g.id?'Best for this set':'Good fit'}</span>`:''}<span class="tag">${g.two?'2 teams':g.mode==='team'?'Teams or solo':'Whole class'}</span></div></div></button>`}).join('')}</div>${STUDENT?'':`<h2 style="margin-top:22px">Play it on another site</h2><div class="games">${Object.entries(EXT).map(([k,E])=>`<button class="gcard" data-act="ext" data-g="${k}" data-id="${set.id}"><div class="gart" style="background:#f3efff">${E.art}</div><div class="gtxt"><b>${E.name}</b><span>${esc(E.desc)}</span><div class="tags" style="margin-top:6px"><span class="tag t2">Other site</span></div></div></button>`).join('')}</div>`}</div></section>`;
+ <div class="panel"><h2>Choose a game</h2><div class="games">${GAMES.map((g,i)=>{const why=gameAvail(g,p);return `<button class="gcard" data-act="go" data-g="${g.id}" data-id="${set.id}" ${why?'disabled':''} title="${esc(why)}"><div class="gart" style="background:${BG[i%6]}">${g.art}</div><div class="gtxt"><b>${g.name}</b><span>${esc(why||g.desc)}</span><div class="tags" style="margin-top:6px">${!why&&BEST.includes(g.id)?`<span class="tag t3">${BEST[0]===g.id?'Best for this set':'Good fit'}</span>`:''}<span class="tag">${g.two?'2 teams':g.mode==='team'?'Teams or solo':'Whole class'}</span></div></div></button>`}).join('')}</div>${STUDENT?'':`<h2 style="margin-top:22px">Print it</h2><div class="games"><button class="gcard" data-act="ws" data-id="${set.id}"><div class="gart" style="background:#fff8e1"><svg viewBox="0 0 90 70"><rect x="24" y="6" width="42" height="58" rx="4" fill="#fff" stroke="#23408e" stroke-width="3"/><path d="M31 18h28M31 28h28M31 38h18M31 48h24" stroke="#e6394a" stroke-width="3" stroke-linecap="round"/></svg></div><div class="gtxt"><b>Worksheet</b><span>A printable worksheet with the best exercises for this lesson, and an answer key.</span><div class="tags" style="margin-top:6px"><span class="tag t2">Print or PDF</span></div></div></button></div>`}${STUDENT?'':`<h2 style="margin-top:22px">Play it on another site</h2><div class="games">${Object.entries(EXT).map(([k,E])=>`<button class="gcard" data-act="ext" data-g="${k}" data-id="${set.id}"><div class="gart" style="background:#f3efff">${E.art}</div><div class="gtxt"><b>${E.name}</b><span>${esc(E.desc)}</span><div class="tags" style="margin-top:6px"><span class="tag t2">Other site</span></div></div></button>`).join('')}</div>`}</div></section>`;
 }
 function startGame(gid,id){
  const set=(STUDENT&&STUDENT.id===id)?STUDENT:DB.sets.find(s=>s.id===id),G=GAMES.find(g=>g.id===gid);
@@ -1178,7 +1279,7 @@ function startGame(gid,id){
  const p=buildPool(set);
  S={set,G,pool:p,qs:ST.shuffle?shuffle(p.filter(G.filter||(()=>true))):p.filter(G.filter||(()=>true)),qi:0,lap:0,turn:0,taken:0,mistakes:[],over:false,t0:Date.now(),teams:names.map((n,i)=>({name:n,color:COLORS[i],score:0,pos:0,right:0,members:(ST.members&&ST.members[i])||null}))};
  window.scrollTo(0,0);
- app.innerHTML=`<section class="game" data-style="${esc(ST.gstyle||'fete')}"><div class="gtop"><div><h2>${G.name}</h2><span class="muted">${esc(set.title)}</span></div><div class="row"><button class="btn yel" data-act="swap" data-id="${set.id}">Change game</button><button class="btn ghost" data-act="gstyle">Style</button><button class="btn ghost" data-act="exit">End game</button></div></div><div class="gwrap ${G.mode}"><div id="board" class="board"></div><aside class="side"><div id="turn"></div><div id="qbox" class="qbox"></div><div id="scores"></div></aside></div></section>`;
+ app.innerHTML=`<section class="game" data-style="${esc(ST.gstyle||'fete')}"><div class="gtop"><div><h2>${G.name}</h2><span class="muted">${esc(set.title)}</span></div><div class="row"><button class="btn yel" data-act="swap" data-id="${set.id}">Change game</button><button class="btn ghost" data-act="gstyle">Style</button>${STUDENT?'':`<button class="btn ghost" data-act="ws" data-id="${set.id}">Worksheet</button>`}<button class="btn ghost" data-act="exit">End game</button></div></div><div class="gwrap ${G.mode}"><div id="board" class="board"></div><aside class="side"><div id="turn"></div><div id="qbox" class="qbox"></div><div id="scores"></div></aside></div></section>`;
  G.start();if(!G.direct)loop();
 }
 async function finish(){
@@ -1499,6 +1600,7 @@ const ACT={
  new:()=>{if(STUDENT)return;viewEditor()},
  lesson:()=>lessonModal(),
  swap:id=>swapModal(id),
+ ws:id=>{WS=null;viewWorksheet(id)},
  gstyle:()=>styleModal(),
  ext:(id,b)=>extModal(b.dataset.g,id),
  backup:()=>{if(!STUDENT)backup()},
