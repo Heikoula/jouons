@@ -856,8 +856,10 @@ function cleanMd(t){let title=(t.match(/^Title:\s*(.+)$/m)||[])[1]||'';const i=t
  return {text:out.join('\n'),title:title.replace(/\s*[-|–]\s*Google (Docs|Slides|Sheets|Drive)$/,'')}}
 async function linkText(u){
  u=u.trim();if(!/^https?:\/\//i.test(u))u='https://'+u;let m,c=u,kind='';
- if(/classroom\.google\.com/.test(u))throw new Error('This is a Google Classroom link, and Classroom pages only open for people signed in to your school. In Classroom, open the post, click the attached file, and copy that file’s link (it starts with docs.google.com or drive.google.com). Or download the file and drop it here.');
- if(m=u.match(/docs\.google\.com\/document\/d\/([\w-]+)/)){c=`https://docs.google.com/document/d/${m[1]}/export?format=txt`;kind='Google Doc'}
+ if(HLP()&&/google\.com/.test(u)){try{return await helperRead(u)}catch(e){if(!/Failed to fetch|NetworkError|JSON/i.test(String(e)))throw e}}
+ if(/classroom\.google\.com/.test(u))throw new Error('This is a Google Classroom link. Set up the Google helper (link below) so Jouons can open your Classroom posts. Without it, Classroom pages only open for people signed in to your school. In Classroom, open the post, click the attached file, and copy that file’s link (it starts with docs.google.com or drive.google.com). Or download the file and drop it here.');
+ if(m=u.match(/docs\.google\.com\/(document|presentation|spreadsheets)\/d\/e\/([\w-]+)/)){c=`https://docs.google.com/${m[1]}/d/e/${m[2]}/pub?output=${m[1]==='presentation'?'pdf':m[1]==='spreadsheets'?'csv':'txt'}`;kind='published file'}
+ else if(m=u.match(/docs\.google\.com\/document\/d\/([\w-]+)/)){c=`https://docs.google.com/document/d/${m[1]}/export?format=txt`;kind='Google Doc'}
  else if(m=u.match(/docs\.google\.com\/presentation\/d\/([\w-]+)/)){c=`https://docs.google.com/presentation/d/${m[1]}/export/txt`;kind='Google Slides file'}
  else if(m=u.match(/docs\.google\.com\/spreadsheets\/d\/([\w-]+)/)){const g=(u.match(/[#&?]gid=(\d+)/)||[])[1];c=`https://docs.google.com/spreadsheets/d/${m[1]}/gviz/tq?tqx=out:csv${g?'&gid='+g:''}`;kind='Google Sheet'}
  else if(m=u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)([\w-]+)/)){c=`https://drive.google.com/uc?export=download&id=${m[1]}`;kind='Drive file'}
@@ -871,12 +873,26 @@ async function linkText(u){
  const t=r.ok?await r.text():'';if(!r.ok||looksPrivate(t)||!t.trim())throw new Error(priv);
  return cleanMd(t);
 }
+/* Google helper (Apps Script in the teacher's account) */
+const HLP=()=>DB.helper&&DB.helper.url&&DB.helper.key?DB.helper:null;
+async function helperCall(params){const H=HLP();const q=new URLSearchParams({key:H.key,...params});const r=await fetch(H.url+(H.url.includes('?')?'&':'?')+q);const j=await r.json();if(j.error)throw new Error(j.error);return j}
+async function helperRead(u){const j=await helperCall({url:u});const parts=[];if(j.text)parts.push(j.csv?parseRows(j.text).map(x=>x.join('\t')).join('\n'):j.text);
+ for(const f of j.files||[]){try{const b=Uint8Array.from(atob(f.b64),c=>c.charCodeAt(0));parts.push(await lessonText(new File([b],f.name,{type:f.mime})))}catch(e){}}
+ if(!parts.join('').trim())throw new Error(j.files&&j.files.length===0&&j.links&&j.links.length?'That post only has web links, no files. Open the link and paste it here instead.':'No lesson text found there.');
+ return {text:parts.join('\n\n'),title:j.title||((j.files||[])[0]||{}).name?.replace(/\.[^.]+$/,'')||''}}
+function helperModal(){const m=popup(),H=DB.helper||{};m.innerHTML=`<div class="mbox"><div class="row" style="justify-content:space-between"><h3>Google helper</h3><button class="mini" data-x>Close</button></div>
+ <p class="muted" style="margin-top:0">The helper is a small Apps Script in your Google account. It lets Jouons read your Google Classroom posts and Drive files, even ones shared only inside your school.</p>
+ <label class="f">Web app address<input class="in" id="hu" value="${esc(H.url||'')}" placeholder="https://script.google.com/macros/s/…/exec"></label><label class="f" style="margin-top:8px">Key<input class="in" id="hk" value="${esc(H.key||'')}"></label><p class="note" id="hm" aria-live="polite"></p>
+ <div class="mbtns">${H.url?'<button class="btn ghost" id="hx">Remove</button>':''}<button class="btn" id="ht">Test and save</button></div></div>`;
+ const hm=m.querySelector('#hm');m.querySelector('#ht').onclick=async()=>{DB.helper={url:m.querySelector('#hu').value.trim(),key:m.querySelector('#hk').value.trim()};hm.textContent='Testing…';try{const j=await helperCall({ping:1});DB.helper.user=j.user||'';save();hm.textContent='Connected'+(j.user?' as '+j.user:'')+'.';toast('Google helper connected')}catch(e){hm.textContent='Could not reach the helper: '+(e.message||e)}};
+ const hx=m.querySelector('#hx');if(hx)hx.onclick=()=>{delete DB.helper;save();m.remove();toast('Helper removed')}}
 const lessonArt='<svg viewBox="0 0 80 80" aria-hidden="true"><rect x="10" y="6" width="46" height="60" rx="6" fill="#fff" stroke="#23408e" stroke-width="3"/><path d="M19 20h28M19 30h28M19 40h20" stroke="#23408e" stroke-width="4" stroke-linecap="round"/><circle cx="56" cy="56" r="18" fill="#e6394a"/><path d="M48 56h16M56 48v16" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>';
 function lessonModal(file,auto=true,link=''){
  if(STUDENT)return;const m=popup();let L=null,name='';
  m.innerHTML=`<div class="mbox wide" role="dialog" aria-modal="true" aria-label="Make games from a lesson"><div class="row" style="justify-content:space-between"><h3>Make games from a lesson</h3><button class="mini" data-x>Close</button></div>
  <label class="lzone" id="lz"><input type="file" id="lf" accept=".docx,.pptx,.pdf,.txt,.md,.csv,.xlsx,.xls" hidden>Drop your lesson file or link here, or tap to choose a file<small>Word, PowerPoint, PDF, Excel, text, or a Google Docs / Slides / Sheets / Drive link</small></label>
  <div class="row" style="margin:0 0 10px;flex-wrap:nowrap"><input class="in" id="lu" type="url" inputmode="url" placeholder="Or paste a link: Google Doc, Slides, Sheet, Drive file or web page" aria-label="Lesson link"><button class="btn" id="lug">Get</button></div>
+ <p class="note" style="margin:-4px 0 10px">${HLP()?`Google helper connected${DB.helper.user?" ("+esc(DB.helper.user)+")":""}: Classroom and Drive links work. <button class="mini" id="lh">Change</button>`:`Classroom or school Drive links? <button class="mini" id="lh">Set up the Google helper</button>`}</p>
  <label class="f" for="lt">Or paste the lesson</label><textarea class="in" id="lt" rows="7" placeholder="Les animaux :&#10;le chat = cat&#10;le chien = dog&#10;J’ai un chat noir."></textarea>
  <label class="f" style="margin-top:10px">Title<input class="in" id="ln" placeholder="For example: Les animaux"></label>
  <div id="lp" aria-live="polite"><p class="note">Put one word per line with its meaning (le chat = cat, or a two-column table). Full sentences become sentence games. A line ending with “:” starts a group. Questions with answers (Tu as quel âge ? – J’ai 10 ans.) become a quiz.</p></div>
@@ -891,6 +907,7 @@ function lessonModal(file,auto=true,link=''){
  let tm;lt.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(show,200)});
  const take=async f=>{if(!f)return;lp.innerHTML='<p class="note">Reading the lesson…</p>';try{const t=await lessonText(f);name=f.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').trim();if(!ln.value)ln.value=name;lt.value=t.replace(/\n{3,}/g,'\n\n').trim();show();if(auto&&L&&lessonSets(L,'x').length){m.remove();fx(true);playLesson(L,tt());return}if(!t.trim())lp.innerHTML='<p class="note">No text found in that file. If it is a scanned PDF, type or paste the words instead.</p>'}catch(err){console.warn('lesson read',err);lp.innerHTML=`<p class="note" style="color:var(--red)">${esc(err&&err.message&&err.message.length>12?err.message:'That file could not be read.')}</p>`}};
  const takeLink=async u=>{if(!u)return;lp.innerHTML='<p class="note">Opening the link…</p>';try{const r=await linkText(u);if(!ln.value&&r.title)ln.value=r.title.slice(0,60);lt.value=r.text.replace(/\n{3,}/g,'\n\n').trim();show();if(!lt.value){lp.innerHTML='<p class="note">No text found at that link.</p>';return}if(auto&&L&&lessonSets(L,'x').length){m.remove();fx(true);playLesson(L,tt())}}catch(err){console.warn('lesson link',err);lp.innerHTML=`<p class="note" style="color:var(--red)">${esc(err&&err.message||'That link could not be opened.')}</p>`}};
+ m.querySelector('#lh').onclick=()=>{m.remove();helperModal()};
  const lu=m.querySelector('#lu');m.querySelector('#lug').onclick=()=>takeLink(lu.value);lu.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();takeLink(lu.value)}});
  lt.addEventListener('paste',e=>{const s=(e.clipboardData||window.clipboardData).getData('text');if(isLink(s)&&!lt.value.trim()){e.preventDefault();lu.value=s.trim();takeLink(s)}});
  m.querySelector('#lf').onchange=e=>take(e.target.files[0]);
@@ -1419,7 +1436,7 @@ return {view,stop};
 const SB_URL='https://wvlrtzczyzcieruacxyz.supabase.co',SB_KEY='sb_publishable_51ssYNEMP-qTAXqqjiAd1Q_8nX_fvca';
 var SY={cl:null,user:null,last:0,dirty:false,timer:null,busy:false};
 const syncPick=()=>({sets:DB.sets,classes:DB.classes,skills:DB.skills,hall:DB.hall,passes:DB.passes,queue:DB.queue,st:ST});
-function syncApply(d){if(!d)return;['sets','classes','skills','hall','passes','queue'].forEach(k=>{if(d[k]!==undefined)DB[k]=d[k]});if(d.st)ST={...ST,...d.st};ensure();if(!DB.classes.some(c=>c.id===DB.cur))DB.cur=DB.classes[0]?.id;try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}}
+function syncApply(d){if(!d)return;['sets','classes','skills','hall','passes','queue','helper'].forEach(k=>{if(d[k]!==undefined)DB[k]=d[k]});if(d.st)ST={...ST,...d.st};ensure();if(!DB.classes.some(c=>c.id===DB.cur))DB.cur=DB.classes[0]?.id;try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}}
 function syncBadge(t){const b=$('#syncbtn');if(b)b.textContent=t}
 function loadSB(){return new Promise((res,rej)=>{if(window.supabase)return res();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';s.onload=res;s.onerror=rej;document.head.append(s)})}
 async function syncInit(){if(STUDENT||!/^http/.test(location.protocol))return;try{await loadSB();SY.cl=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});const {data}=await SY.cl.auth.getSession();SY.user=data.session?.user||null;SY.cl.auth.onAuthStateChange((_e,s)=>{SY.user=s?.user||null;syncBadge(SY.user?'Synced':'Sign in')});syncBadge(SY.user?'Syncing…':'Sign in');if(SY.user)await syncPull(true);setInterval(()=>syncPull(false),15000);window.addEventListener('focus',()=>syncPull(false));document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncPull(false)})}catch(e){syncBadge('Offline')}}
