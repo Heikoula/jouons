@@ -780,7 +780,7 @@ function parseLesson(txt){
  const ENSEEN=new Set();for(const x of LINES){if(enCount(x)>=1&&!/[àâçéèêëîïôûùüÿœ]/i.test(x)&&frScore(x)<=0)plain(x.toLowerCase()).split(/[^a-z]+/).forEach(t=>{if(t.length>2)ENSEEN.add(t)})}
  const isEn=s=>{if(/[àâçéèêëîïôûùüÿœ]/i.test(s))return false;const t=plain(String(s).toLowerCase()).split(/[^a-z]+/).filter(x=>x.length>1);return t.length>0&&t.every(x=>ENSEEN.has(x)||ENW.has(x))};
  const FRSEEN=new Set();for(const x of LINES.flatMap(y=>y.split(/\t|=>|->|→|=|\s[–—-]\s|:\s|[()]/))){if(frScore(x)>0)plain(x.toLowerCase()).split(/[^a-z]+/).forEach(t=>{if(t.length>2&&!ENSEEN.has(t))FRSEEN.add(t)})}
- const frLike=w=>frScore(w)>0||/[àâçéèêëîïôûùüÿœ]/i.test(w)||plain(w.toLowerCase()).split(/[^a-z]+/).filter(t=>t.length>2).every(t=>FRSEEN.has(t))&&/[a-z]{3}/i.test(w)||/(er|ir|re|eau|eaux|oux|tion|ette|ée|age|ille|eur|euse)$/i.test(plain(w).trim())||PICS.has(core(w));
+ const frLike=w=>frScore(w)>0||/[àâçéèêëîïôûùüÿœ]/i.test(w)||plain(w.toLowerCase()).split(/[^a-z]+/).filter(t=>t.length>2).every(t=>FRSEEN.has(t))&&/[a-z]{3}/i.test(w)||/(er|ir|re|eau|eaux|oux|tion|ette|ée|age|ille|eur|euse)$/i.test(plain(w).trim());
  {const L2=[];let skip=false;for(const r of LINES){const t=r.trim();if(/[\u0600-\u06FF]/.test(t)){skip=true;continue}if(!t){skip=false;L2.push('');continue}if(skip)continue;
    if(t.length<2||!/[aeiouyàâéèêëîïôûùüœ]/i.test(t))continue;
    if(t===t.toUpperCase()&&/\p{Lu}{3}/u.test(t))continue;if(!/[\t=→]/.test(t)&&!isEn(t)){const w=t.split(/\s+/);let done=false;for(let i=1;i<w.length&&!done;i++){const h=w.slice(0,i).join(' '),tl=w.slice(i).join(' ');if(/\p{L}{2}/u.test(tl)&&isEn(tl)&&!isEn(h)&&frScore(h)>=0&&enCount(h)===0&&/\p{L}{2}/u.test(h)){L2.push(h+'\t'+tl);done=true}}if(done)continue}
@@ -809,10 +809,10 @@ function parseLesson(txt){
   const junk=s=>/[\u0600-\u06FF]/.test(s)||!/[A-Za-zÀ-ÿœ]{2}/.test(s)||(s===s.toUpperCase()&&/\p{Lu}{3}/u.test(s));
   if(junk(l))continue;
   const fs=frScore(l);if(fs<0)continue;
-  let nx='';for(let k=li+1;k<LINES.length&&k<=li+2;k++){const t=LINES[k].replace(EMOG,' ').replace(/^[ \t]*(?:[-–•*·▪◦●>]|\d{1,2}[.)])[ \t]+/,'').trim();if(t){nx=t;if(fs>0&&!junk(t)&&frScore(t)<=0&&!/[àâçéèêëîïôûùüÿœ]/i.test(t)&&!/[=\t→]|\s[–—-]\s|:\s/.test(t)&&t.split(/\s+/).length<=Math.max(8,wc+4)){li=k}else nx='';break}}
+  let nx='';for(let k=li+1;k<LINES.length&&k<=li+2;k++){const t=LINES[k].replace(EMOG,' ').replace(/^[ \t]*(?:[-–•*·▪◦●>]|\d{1,2}[.)])[ \t]+/,'').trim();if(t){nx=t;if(fs>0&&!junk(t)&&frScore(t)<=0&&!(frLike(t)&&!isEn(t))&&!/[àâçéèêëîïôûùüÿœ]/i.test(t)&&!/[=\t→]|\s[–—-]\s|:\s/.test(t)&&t.split(/\s+/).length<=Math.max(8,wc+4)){li=k}else nx='';break}}
   if(nx&&wc<=5&&!/[.!?,]$|,/.test(l)){addW(l,nx,em);continue}
   if(wc>=3&&wc<=16&&!/^\d/.test(l)&&!/\.\./.test(l)&&(fs>0||nx)&&enCount(l)<2&&plain(l.toLowerCase()).split(/[^a-z]+/).filter(t=>t.length>2&&ENSEEN.has(t)&&!FRW.has(t)).length<2){if(!sseen.has(l)){sseen.add(l);sents.push(l)}continue}
-  if(wc<=3&&frLike(l))addW(l,'',em);
+  if(wc<=3&&frLike(l)&&!/^(d|de|du|des)\b|^d['’]/i.test(l))addW(l,'',em);
  }
  return {words,sents,qa,title};
 }
