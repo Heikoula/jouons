@@ -891,6 +891,16 @@ function helperModal(){const m=popup(),H=DB.helper||{};m.innerHTML=`<div class="
  <div class="mbtns">${H.url?'<button class="btn ghost" id="hx">Remove</button>':''}<button class="btn" id="ht">Test and save</button></div></div>`;
  const hm=m.querySelector('#hm');m.querySelector('#ht').onclick=async()=>{DB.helper={url:m.querySelector('#hu').value.trim(),key:m.querySelector('#hk').value.trim()};hm.textContent='Testing…';try{const j=await helperCall({ping:1});DB.helper.user=j.user||'';save();hm.textContent='Connected'+(j.user?' as '+j.user:'')+'.';toast('Google helper connected')}catch(e){hm.textContent='Could not reach the helper: '+(e.message||e)}};
  const hx=m.querySelector('#hx');if(hx)hx.onclick=()=>{delete DB.helper;save();m.remove();toast('Helper removed')}}
+function swapModal(id){
+ const set=(STUDENT&&STUDENT.id===id)?STUDENT:DB.sets.find(s=>s.id===id);if(!set)return;
+ const base=set.title.replace(/ · (phrases|questions)$/,''),sibs=STUDENT?[set]:[set,...DB.sets.filter(s=>s!==set&&(s.title===base||s.title===base+' · phrases'||s.title===base+' · questions'))];
+ const best=[...new Set(bestOf(sibs).map(x=>x.id))],seen=new Set(),list=[];
+ for(const st of sibs){const p=buildPool(st);for(const g of GAMES){if(seen.has(g.id)||gameAvail(g,p)||(S&&S.G&&S.G.id===g.id&&st===set))continue;seen.add(g.id);list.push({g,st})}}
+ list.sort((a,b)=>{const ia=best.indexOf(a.g.id),ib=best.indexOf(b.g.id);return (ia<0?99:ia)-(ib<0?99:ib)});
+ const m=popup();m.innerHTML=`<div class="mbox wide" role="dialog" aria-modal="true" aria-label="Change game"><div class="row" style="justify-content:space-between"><h3>Change game</h3><button class="mini" data-x>Close</button></div><p class="muted" style="margin-top:0">Same lesson, different game. The best ones for this lesson come first.</p>
+ <div class="games">${list.map(({g,st},i)=>`<button class="gcard" data-sw="${g.id}" data-st="${st.id}"><div class="gart" style="background:${BG[i%6]}">${g.art}</div><div class="gtxt"><b>${g.name}</b><span>${esc(g.desc)}</span><div class="tags" style="margin-top:6px">${best.indexOf(g.id)===0?'<span class="tag t3">Best for this lesson</span>':best.indexOf(g.id)>0&&best.indexOf(g.id)<4?'<span class="tag t3">Good fit</span>':''}<span class="tag">${g.two?'2 teams':g.mode==='team'?'Teams or solo':'Whole class'}</span></div></div></button>`).join('')}</div></div>`;
+ m.addEventListener('click',e=>{const b=e.target.closest('[data-sw]');if(!b)return;m.remove();if(S){S.over=true;S.done=true}try{if(document.fullscreenElement)document.exitFullscreen()}catch(err){}startGame(b.dataset.sw,b.dataset.st);toast('Now playing: '+GAMES.find(g=>g.id===b.dataset.sw).name)});
+}
 const lessonArt='<svg viewBox="0 0 80 80" aria-hidden="true"><rect x="10" y="6" width="46" height="60" rx="6" fill="#fff" stroke="#23408e" stroke-width="3"/><path d="M19 20h28M19 30h28M19 40h20" stroke="#23408e" stroke-width="4" stroke-linecap="round"/><circle cx="56" cy="56" r="18" fill="#e6394a"/><path d="M48 56h16M56 48v16" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>';
 function lessonModal(file,auto=true,link=''){
  if(STUDENT)return;const m=popup();let L=null,name='';
@@ -1148,7 +1158,7 @@ function startGame(gid,id){
  const p=buildPool(set);
  S={set,G,pool:p,qs:ST.shuffle?shuffle(p.filter(G.filter||(()=>true))):p.filter(G.filter||(()=>true)),qi:0,lap:0,turn:0,taken:0,mistakes:[],over:false,t0:Date.now(),teams:names.map((n,i)=>({name:n,color:COLORS[i],score:0,pos:0,right:0,members:(ST.members&&ST.members[i])||null}))};
  window.scrollTo(0,0);
- app.innerHTML=`<section class="game"><div class="gtop"><div><h2>${G.name}</h2><span class="muted">${esc(set.title)}</span></div><button class="btn ghost" data-act="exit">End game</button></div><div class="gwrap ${G.mode}"><div id="board" class="board"></div><aside class="side"><div id="turn"></div><div id="qbox" class="qbox"></div><div id="scores"></div></aside></div></section>`;
+ app.innerHTML=`<section class="game"><div class="gtop"><div><h2>${G.name}</h2><span class="muted">${esc(set.title)}</span></div><div class="row"><button class="btn yel" data-act="swap" data-id="${set.id}">Change game</button><button class="btn ghost" data-act="exit">End game</button></div></div><div class="gwrap ${G.mode}"><div id="board" class="board"></div><aside class="side"><div id="turn"></div><div id="qbox" class="qbox"></div><div id="scores"></div></aside></div></section>`;
  G.start();if(!G.direct)loop();
 }
 async function finish(){
@@ -1468,6 +1478,7 @@ const ACT={
  home:()=>{if(S&&!S.over){S.over=true}viewLibrary()},
  new:()=>{if(STUDENT)return;viewEditor()},
  lesson:()=>lessonModal(),
+ swap:id=>swapModal(id),
  ext:(id,b)=>extModal(b.dataset.g,id),
  backup:()=>{if(!STUDENT)backup()},
  edit:id=>viewEditor(id),
