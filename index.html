@@ -725,7 +725,8 @@ function frScore(s){const w=plain(String(s).toLowerCase()).replace(/['’]/g,"' 
 function parseLesson(txt){
  const words=[],sents=[],qa=[],seen=new Set(),sseen=new Set();let cat='',title='';
  const addW=(w,en,pic)=>{w=w.trim().replace(/[;,.]$/,'');en=(en||'').trim().replace(/[;,.]$/,'');const k=plain(w.toLowerCase());if(!w||seen.has(k)||w.length>40)return;seen.add(k);words.push({w,en,pic:pic||picFor(w,en),cat})};
- for(const raw of String(txt).replace(/\r/g,'').split('\n')){
+ const LINES=String(txt).replace(/\r/g,'').split('\n');
+ for(let li=0;li<LINES.length;li++){const raw=LINES[li];
   let l=raw.replace(/\u00a0/g,' ').replace(/^[ \t]*(?:[-–•*·▪◦●>]|\d{1,2}[.)])[ \t]+/,'').replace(/ {2,}/g,' ').trim();if(!l)continue;
   const em=(l.match(EMO)||[''])[0];l=l.replace(EMOG,' ').replace(/ {2,}/g,' ').replace(/^\s+|\s+$/g,'');if(!l&&!em)continue;
   const wc=l.split(/\s+/).filter(Boolean).length;
@@ -741,8 +742,12 @@ function parseLesson(txt){
    if(a.split(/\s+/).length>6){if(!sseen.has(a)){sseen.add(a);sents.push(a)}continue}
    addW(a,b,em);continue}
   if(!l)continue;
-  if(frScore(l)<0)continue;
-  if(wc>=3&&wc<=16&&/\p{L}/u.test(l)){if(!sseen.has(l)){sseen.add(l);sents.push(l)}continue}
+  const junk=s=>/[\u0600-\u06FF]/.test(s)||!/[A-Za-zÀ-ÿœ]{2}/.test(s)||(s===s.toUpperCase()&&/\p{Lu}{3}/u.test(s));
+  if(junk(l))continue;
+  const fs=frScore(l);if(fs<0)continue;
+  let nx='';for(let k=li+1;k<LINES.length&&k<=li+2;k++){const t=LINES[k].replace(EMOG,' ').replace(/^[ \t]*(?:[-–•*·▪◦●>]|\d{1,2}[.)])[ \t]+/,'').trim();if(t){nx=t;if(fs>0&&!junk(t)&&frScore(t)<=0&&!/[àâçéèêëîïôûùüÿœ]/i.test(t)&&!/[=\t→]|\s[–—-]\s|:\s/.test(t)&&t.split(/\s+/).length<=Math.max(8,wc+4)){li=k}else nx='';break}}
+  if(nx&&wc<=5&&!/[.!?,]$|,/.test(l)){addW(l,nx,em);continue}
+  if(wc>=3&&wc<=16&&(fs>0||nx)){if(!sseen.has(l)){sseen.add(l);sents.push(l)}continue}
   if(wc<=3)addW(l,'',em);
  }
  return {words,sents,qa,title};
@@ -1537,6 +1542,7 @@ try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>{}}catch(e){
  let code=null;try{code=new URLSearchParams(location.search).get('s')}catch(e){}
  if(code){try{STUDENT=await unpack(code);$('#nav').innerHTML='';}catch(e){toast('That link could not be opened')}}
  if(STUDENT)viewLibrary();else viewClasses();
+ try{const ls=new URLSearchParams(location.search).get('lesson');if(ls&&!STUDENT){viewLibrary();history.replaceState(null,'',location.pathname);setTimeout(()=>lessonModal(null,true,ls),300)}}catch(e){}
  syncInit();
  try{if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 })();
