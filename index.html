@@ -308,6 +308,23 @@ table.rv{width:100%;border-collapse:collapse;margin-top:10px;text-align:left}tab
 .cs-b small{font-weight:800;font-size:14px;color:var(--mut)}.cs-b.sel span{border-color:var(--yel);background:light-dark(#fff2cc,#3a3010)}.cs-b.giv span{background:light-dark(#e7edff,#243466)}.cs-b.no span{border-color:var(--red);color:var(--red)}.cs-b.ok span{border-color:var(--grn);background:var(--grn);color:#fff}
 .cs-p{font:400 clamp(22px,3.4vw,34px) "Lilita One",system-ui;align-self:end}
 </style>
+<style>
+/* Game looks */
+.game[data-style]:not([data-style=fete]){border-radius:26px;margin:8px max(1vw,6px);color:var(--ink);min-height:calc(100vh - 140px)}
+.game[data-style=espace]{--bg:#0d1433;--card:#1b2350;--ink:#eef1ff;--mut:#aab4e6;--line:#34408a;--blue:#7b8cff;--red:#ff5d73;--yel:#ffd166;background:radial-gradient(2px 2px at 20% 30%,#fff 50%,#0000),radial-gradient(1.5px 1.5px at 70% 20%,#fff 50%,#0000),radial-gradient(2px 2px at 40% 80%,#ffd166 50%,#0000),radial-gradient(1.5px 1.5px at 85% 65%,#fff 50%,#0000),radial-gradient(1px 1px at 55% 45%,#fff 50%,#0000),linear-gradient(160deg,#0d1433,#2a1b5c);background-size:240px 240px,300px 300px,260px 260px,220px 220px,180px 180px,100% 100%}
+.game[data-style=jungle]{--bg:#e6f7d9;--card:#f6fff0;--ink:#173b26;--mut:#4d7a5c;--line:#b9dfa8;--blue:#2f8f4e;--red:#e4572e;--yel:#f6c445;background:radial-gradient(60px 30px at 10% 10%,#3fa66a55 60%,#0000),radial-gradient(80px 40px at 90% 20%,#2f8f4e44 60%,#0000),radial-gradient(70px 35px at 80% 90%,#3fa66a55 60%,#0000),linear-gradient(#cdeeb8,#9fd987)}
+.game[data-style=ocean]{--bg:#d9f3ff;--card:#f2fbff;--ink:#0b3550;--mut:#41708c;--line:#b5e3f5;--blue:#0d7fb8;--red:#f2545b;--yel:#ffd23f;background:radial-gradient(120% 30px at 50% 100%,#0d7fb833 60%,#0000),repeating-radial-gradient(circle at 50% 120%,#ffffff22 0 18px,#0000 18px 40px),linear-gradient(#7fd3f5,#2a9fd6)}
+.game[data-style=bonbons]{--bg:#fff0f8;--card:#fff8fc;--ink:#5a1b44;--mut:#9b4d7e;--line:#ffc4e4;--blue:#d9468f;--red:#ff6b6b;--yel:#ffc93c;background:repeating-linear-gradient(45deg,#ffd6ec 0 22px,#fff0f8 22px 44px)}
+.game[data-style=tableau]{--bg:#2e4a3b;--card:#2b3d33;--ink:#f4f1e6;--mut:#c9d1c2;--line:#5d7a68;--blue:#e9e4c8;--red:#ff9e8a;--yel:#ffe082;background:linear-gradient(#3a5a48,#2e4a3b);box-shadow:inset 0 0 0 12px #8a5a2b}
+.game[data-style=tableau] .btn{color:#2b3d33}.game[data-style=tableau] .btn.ghost{color:var(--ink)}.game[data-style=tableau] .btn.red,.game[data-style=tableau] .btn.grn{color:#fff}
+.game[data-style=espace] .gtop h2,.game[data-style=tableau] .gtop h2{color:var(--yel)}
+.game[data-style] .gtop .muted{color:var(--mut)}
+.game[data-style]:not([data-style=fete]) .btn.ghost{background:var(--card)}
+.stl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.stl button{border:3px solid var(--line);border-radius:16px;padding:0;overflow:hidden;cursor:pointer;background:var(--card);color:var(--ink);font:800 16px Nunito,sans-serif;text-align:left}
+.stl button[aria-pressed=true]{border-color:var(--red);box-shadow:0 0 0 3px var(--yel)}
+.stl i{display:block;height:70px}.stl span{display:block;padding:8px 10px}
+</style>
 <script>
 {
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -901,6 +918,9 @@ function swapModal(id){
  <div class="games">${list.map(({g,st},i)=>`<button class="gcard" data-sw="${g.id}" data-st="${st.id}"><div class="gart" style="background:${BG[i%6]}">${g.art}</div><div class="gtxt"><b>${g.name}</b><span>${esc(g.desc)}</span><div class="tags" style="margin-top:6px">${best.indexOf(g.id)===0?'<span class="tag t3">Best for this lesson</span>':best.indexOf(g.id)>0&&best.indexOf(g.id)<4?'<span class="tag t3">Good fit</span>':''}<span class="tag">${g.two?'2 teams':g.mode==='team'?'Teams or solo':'Whole class'}</span></div></div></button>`).join('')}</div></div>`;
  m.addEventListener('click',e=>{const b=e.target.closest('[data-sw]');if(!b)return;m.remove();if(S){S.over=true;S.done=true}try{if(document.fullscreenElement)document.exitFullscreen()}catch(err){}startGame(b.dataset.sw,b.dataset.st);toast('Now playing: '+GAMES.find(g=>g.id===b.dataset.sw).name)});
 }
+const GSTYLES=[['fete','Fête','linear-gradient(90deg,#23408e 33%,#fff 33% 66%,#e6394a 66%)'],['espace','Espace','linear-gradient(160deg,#0d1433,#2a1b5c)'],['jungle','Jungle','linear-gradient(#cdeeb8,#3fa66a)'],['ocean','Océan','linear-gradient(#7fd3f5,#0d7fb8)'],['bonbons','Bonbons','repeating-linear-gradient(45deg,#ffd6ec 0 12px,#fff0f8 12px 24px)'],['tableau','Tableau noir','linear-gradient(#3a5a48,#2e4a3b)']];
+function styleModal(){const m=popup(),cur=ST.gstyle||'fete';m.innerHTML=`<div class="mbox wide" role="dialog" aria-modal="true" aria-label="Game style"><div class="row" style="justify-content:space-between"><h3>Game style</h3><button class="mini" data-x>Close</button></div><p class="muted" style="margin-top:0">Change how the games look. Your choice is kept for the next games.</p><div class="stl">${GSTYLES.map(([k,n,bg])=>`<button data-gs="${k}" aria-pressed="${k===cur}"><i style="background:${bg}"></i><span>${n}</span></button>`).join('')}</div></div>`;
+ m.addEventListener('click',e=>{const b=e.target.closest('[data-gs]');if(!b)return;ST.gstyle=b.dataset.gs;save();const g=$('.game');if(g)g.dataset.style=ST.gstyle;m.querySelectorAll('[data-gs]').forEach(x=>x.setAttribute('aria-pressed',x===b));toast('Style: '+GSTYLES.find(s=>s[0]===ST.gstyle)[1])})}
 const lessonArt='<svg viewBox="0 0 80 80" aria-hidden="true"><rect x="10" y="6" width="46" height="60" rx="6" fill="#fff" stroke="#23408e" stroke-width="3"/><path d="M19 20h28M19 30h28M19 40h20" stroke="#23408e" stroke-width="4" stroke-linecap="round"/><circle cx="56" cy="56" r="18" fill="#e6394a"/><path d="M48 56h16M56 48v16" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>';
 function lessonModal(file,auto=true,link=''){
  if(STUDENT)return;const m=popup();let L=null,name='';
@@ -1158,7 +1178,7 @@ function startGame(gid,id){
  const p=buildPool(set);
  S={set,G,pool:p,qs:ST.shuffle?shuffle(p.filter(G.filter||(()=>true))):p.filter(G.filter||(()=>true)),qi:0,lap:0,turn:0,taken:0,mistakes:[],over:false,t0:Date.now(),teams:names.map((n,i)=>({name:n,color:COLORS[i],score:0,pos:0,right:0,members:(ST.members&&ST.members[i])||null}))};
  window.scrollTo(0,0);
- app.innerHTML=`<section class="game"><div class="gtop"><div><h2>${G.name}</h2><span class="muted">${esc(set.title)}</span></div><div class="row"><button class="btn yel" data-act="swap" data-id="${set.id}">Change game</button><button class="btn ghost" data-act="exit">End game</button></div></div><div class="gwrap ${G.mode}"><div id="board" class="board"></div><aside class="side"><div id="turn"></div><div id="qbox" class="qbox"></div><div id="scores"></div></aside></div></section>`;
+ app.innerHTML=`<section class="game" data-style="${esc(ST.gstyle||'fete')}"><div class="gtop"><div><h2>${G.name}</h2><span class="muted">${esc(set.title)}</span></div><div class="row"><button class="btn yel" data-act="swap" data-id="${set.id}">Change game</button><button class="btn ghost" data-act="gstyle">Style</button><button class="btn ghost" data-act="exit">End game</button></div></div><div class="gwrap ${G.mode}"><div id="board" class="board"></div><aside class="side"><div id="turn"></div><div id="qbox" class="qbox"></div><div id="scores"></div></aside></div></section>`;
  G.start();if(!G.direct)loop();
 }
 async function finish(){
@@ -1479,6 +1499,7 @@ const ACT={
  new:()=>{if(STUDENT)return;viewEditor()},
  lesson:()=>lessonModal(),
  swap:id=>swapModal(id),
+ gstyle:()=>styleModal(),
  ext:(id,b)=>extModal(b.dataset.g,id),
  backup:()=>{if(!STUDENT)backup()},
  edit:id=>viewEditor(id),
