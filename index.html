@@ -770,13 +770,15 @@ const ART_RE=/^(?:(?:le|la|les|une|un|des|du|de la|the|an|a|to)\s+|(?:de l|l|d)[
 const core=s=>plain(String(s||'').toLowerCase()).replace(ART_RE,'').replace(/[.!?;,]+$/,'').trim();
 function picFor(w,en){for(const s of [core(w),core(en)]){if(!s)continue;if(PICS.has(s))return PICS.get(s);const sg=s.replace(/(s|x)$/,'');if(PICS.has(sg))return PICS.get(sg)}return ''}
 const FRW=new Set('le la les un une des du de et est sont je tu il elle on nous vous ils elles mon ma mes ton ta tes son sa ses notre votre leur au aux avec pour dans sur sous tres bonjour merci oui non ne pas qui que quoi ou comment quel quelle mais donc ce cette ces a y en suis es sommes etes ont avons avez fait'.split(' '));
-const ENW=new Set('the an is are am i you he she we they my your his her its our their it this that these and with for in on under very hello thank thanks yes no what where how who of to be have has do does at from please good'.split(' '));
+const ENW=new Set('the an is are am i you he she we they my your his her its our their it this that these and with for in on under very hello thank thanks yes no what where how who of to be have has do does at from please good some add mix little into both sides gently well step glass glasses spoon spoons cook put cut take make get your'.split(' '));
 function frScore(s){const w=plain(String(s).toLowerCase()).replace(/['’]/g,"' ").split(/[^a-z'\-]+/).filter(Boolean);let f=0,e=0;for(const x of w){if(FRW.has(x)||/^(l|d|j|qu|n|s|c|m|t)'$/.test(x))f++;if(ENW.has(x))e++}if(/[àâçéèêëîïôûùüÿœ]/i.test(s))f+=2;return f-e}
 const enCount=s=>plain(String(s).toLowerCase()).split(/[^a-z']+/).filter(x=>ENW.has(x)).length;
 function parseLesson(txt){
  const words=[],sents=[],qa=[],seen=new Set(),sseen=new Set();let cat='',title='';
- const addW=(w,en,pic)=>{w=w.trim().replace(/[;,.]$/,'');en=(en||'').trim().replace(/[;,.]$/,'');const k=plain(w.toLowerCase());if(!w||seen.has(k)||w.length>40||frScore(w)<0||enCount(w)>0||!/\p{L}{2}/u.test(w))return;seen.add(k);words.push({w,en,pic:pic||picFor(w,en),cat})};
+ const addW=(w,en,pic)=>{w=w.trim().replace(/[;,.]$/,'');en=(en||'').trim().replace(/[;,.]$/,'');const k=plain(w.toLowerCase());if(!w||seen.has(k)||w.length>40||frScore(w)<0||enCount(w)>0||!/\p{L}{2}/u.test(w)||isEn(w)||/www\.|https?:|\.(com|sa|fr|org)\b|\bpage\s*\d/i.test(w)||(en&&isEn(en)===false&&frScore(en)>0))return;seen.add(k);words.push({w,en,pic:pic||picFor(w,en),cat})};
  const LINES=String(txt).replace(/\r/g,'').split('\n');
+ const ENSEEN=new Set();for(const x of LINES){if(enCount(x)>=1&&!/[àâçéèêëîïôûùüÿœ]/i.test(x)&&frScore(x)<=0)plain(x.toLowerCase()).split(/[^a-z]+/).forEach(t=>{if(t.length>2)ENSEEN.add(t)})}
+ const isEn=s=>{if(/[àâçéèêëîïôûùüÿœ]/i.test(s))return false;const t=plain(String(s).toLowerCase()).split(/[^a-z]+/).filter(x=>x.length>1);return t.length>0&&t.every(x=>ENSEEN.has(x)||ENW.has(x))};
  for(let li=0;li<LINES.length;li++){const raw=LINES[li];
   let l=raw.replace(/\u00a0/g,' ').replace(/^[ \t]*(?:[-–•*·▪◦●>]|\d{1,2}[.)])[ \t]+/,'').replace(/ {2,}/g,' ').trim();if(!l)continue;
   const em=(l.match(EMO)||[''])[0];l=l.replace(EMOG,' ').replace(/ {2,}/g,' ').replace(/^\s+|\s+$/g,'');if(!l&&!em)continue;
@@ -799,7 +801,7 @@ function parseLesson(txt){
   const fs=frScore(l);if(fs<0)continue;
   let nx='';for(let k=li+1;k<LINES.length&&k<=li+2;k++){const t=LINES[k].replace(EMOG,' ').replace(/^[ \t]*(?:[-–•*·▪◦●>]|\d{1,2}[.)])[ \t]+/,'').trim();if(t){nx=t;if(fs>0&&!junk(t)&&frScore(t)<=0&&!/[àâçéèêëîïôûùüÿœ]/i.test(t)&&!/[=\t→]|\s[–—-]\s|:\s/.test(t)&&t.split(/\s+/).length<=Math.max(8,wc+4)){li=k}else nx='';break}}
   if(nx&&wc<=5&&!/[.!?,]$|,/.test(l)){addW(l,nx,em);continue}
-  if(wc>=3&&wc<=16&&(fs>0||nx)&&enCount(l)<2){if(!sseen.has(l)){sseen.add(l);sents.push(l)}continue}
+  if(wc>=3&&wc<=16&&(fs>0||nx)&&enCount(l)<2&&plain(l.toLowerCase()).split(/[^a-z]+/).filter(t=>t.length>2&&ENSEEN.has(t)&&!FRW.has(t)).length<2){if(!sseen.has(l)){sseen.add(l);sents.push(l)}continue}
   if(wc<=3)addW(l,'',em);
  }
  return {words,sents,qa,title};
