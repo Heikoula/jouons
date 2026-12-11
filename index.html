@@ -965,7 +965,7 @@ const WTYPES={
 function wsData(set){
  const base=set.title.replace(/ · (phrases|questions)$/,''),sibs=STUDENT?[set]:[set,...DB.sets.filter(s=>s!==set&&(s.title===base||s.title===base+' · phrases'||s.title===base+' · questions'))];
  const P=sibs.flatMap(buildPool),WP=sibs.some(s=>s.type==='words')?sibs.filter(s=>s.type==='words').flatMap(buildPool):P,words=[...new Map(WP.filter(q=>q.word).map(q=>[q.word,q])).values()];
- return {title:base,sibs,P,words,clued:words.filter(q=>q.en||q.pic),pics:words.filter(q=>q.pic&&!isURL(q.pic)),cats:[...new Set(words.filter(q=>q.cat).map(q=>q.cat))],
+ return {title:base,sibs,P,words,clued:words.filter(q=>q.en||q.pic),pics:[...new Map(words.filter(q=>q.pic&&!isURL(q.pic)).map(q=>[q.pic,q])).values()].filter((q,i,a)=>a.filter(x=>x.pic===q.pic).length===1&&words.filter(x=>x.pic===q.pic).length===1),cats:[...new Set(words.filter(q=>q.cat).map(q=>q.cat))],
   sents:[...new Map(P.filter(q=>q.kind==='build').map(q=>[q.answerText,q])).values()],qs:P.filter(q=>q.kind!=='build'&&!/^(How do you say|Which word matches)/.test(q.prompt||''))};
 }
 function wsBest(d){
