@@ -342,7 +342,7 @@ function viewLibrary(){
  S=null;D=null;window.scrollTo(0,0);
  const sets=STUDENT?[STUDENT]:DB.sets;
  app.innerHTML=`<section class="band"><div class="hero"><div><h1>${STUDENT?'Let’s play!':'Question sets'}</h1><p class="muted" style="margin:6px 0 0">${STUDENT?'Your teacher shared this set. Pick it and choose a game.':`Drop a lesson or make a set of questions, then pick any of the ${GAMES.length} games to play it with your class.`}</p></div>${STUDENT?'':'<div class="row"><button class="btn red" data-act="new">+ New set</button></div>'}</div>
- ${STUDENT?'':`<button class="ldrop" data-act="lesson">${lessonArt}<div><h2>Make games from a lesson</h2><p class="muted" style="margin:4px 0 0">Drop a Word, PowerPoint, PDF or Excel lesson here, or paste the text. Jouons reads it, picks the best game for it and starts it.</p></div><span class="btn red">Drop or choose a lesson</span></button>`}
+ ${STUDENT?'':`<button class="ldrop" data-act="lesson">${lessonArt}<div><h2>Make games from a lesson</h2><p class="muted" style="margin:4px 0 0">Drop a Word, PowerPoint, PDF or Excel lesson, or a Google Docs / Slides / Drive link from your Classroom. Jouons reads it, picks the best game for it and starts it.</p></div><span class="btn red">Drop or choose a lesson</span></button>`}
  ${sets.length?`<div class="grid">${sets.map(s=>`<article class="set"><h3>${esc(s.title)}</h3>${setStats(s)}<p class="note" style="margin:0">${esc(s.desc||'')}</p><div class="acts"><button class="btn grn" data-act="play" data-id="${s.id}">Play</button>${STUDENT?'':`<button class="mini" data-act="edit" data-id="${s.id}">Edit</button><button class="mini" data-act="dup" data-id="${s.id}">Copy</button><button class="mini" data-act="share" data-id="${s.id}">Student link</button><button class="mini" data-act="del" data-id="${s.id}">Delete</button>`}</div></article>`).join('')}</div>`:`<div class="empty"><h2>No sets yet</h2><p class="muted">Start with a new set, or restore a backup.</p><button class="btn red" data-act="new">+ New set</button></div>`}
  ${STUDENT?'':'<p class="note" style="margin-top:22px">Your sets and classes are kept in this browser, so use Backup now and then.</p>'}</section>`;
 }
@@ -847,11 +847,36 @@ function extModal(kind,id){
  if(kind==='arcade'){d.onclick=()=>saveBlob(new Blob([lessonText2(set)],{type:'text/plain'}),fname(set.title)+'.txt');c.onclick=async()=>{try{await navigator.clipboard.writeText(lessonText2(set));toast('Copied. Paste it in Padlet Arcade.')}catch(e){m.querySelector('#xt').select();toast('Press Ctrl+C to copy')}}}
  else d.onclick=()=>extFile(kind,set);
 }
+/* Links: Google Docs/Slides/Sheets/Drive (e.g. from Google Classroom) and public web pages */
+const isLink=s=>/^\s*(https?:\/\/|www\.|docs\.google\.|drive\.google\.|classroom\.google\.)\S+\s*$/i.test(s||'');
+function cleanMd(t){let title=(t.match(/^Title:\s*(.+)$/m)||[])[1]||'';const i=t.indexOf('Markdown Content:');if(i>=0)t=t.slice(i+17);
+ const out=[];for(let l of t.split('\n')){l=l.replace(/!\[[^\]]*\]\([^)]*\)/g,'').replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/[*_`]{1,3}/g,'').trimEnd();
+  if(/^\s*\|?\s*:?-{3,}/.test(l))continue;if(/^\s*\|.*\|\s*$/.test(l))l=l.trim().replace(/^\||\|$/g,'').split('|').map(s=>s.trim()).join('\t');
+  if(/^[=-]{3,}$/.test(l.trim()))continue;out.push(l)}
+ return {text:out.join('\n'),title:title.replace(/\s*[-|–]\s*Google (Docs|Slides|Sheets|Drive)$/,'')}}
+async function linkText(u){
+ u=u.trim();if(!/^https?:\/\//i.test(u))u='https://'+u;let m,c=u,kind='';
+ if(/classroom\.google\.com/.test(u))throw new Error('This is a Google Classroom link, and Classroom pages only open for people signed in to your school. In Classroom, open the post, click the attached file, and copy that file’s link (it starts with docs.google.com or drive.google.com). Or download the file and drop it here.');
+ if(m=u.match(/docs\.google\.com\/document\/d\/([\w-]+)/)){c=`https://docs.google.com/document/d/${m[1]}/export?format=txt`;kind='Google Doc'}
+ else if(m=u.match(/docs\.google\.com\/presentation\/d\/([\w-]+)/)){c=`https://docs.google.com/presentation/d/${m[1]}/export/txt`;kind='Google Slides file'}
+ else if(m=u.match(/docs\.google\.com\/spreadsheets\/d\/([\w-]+)/)){const g=(u.match(/[#&?]gid=(\d+)/)||[])[1];c=`https://docs.google.com/spreadsheets/d/${m[1]}/gviz/tq?tqx=out:csv${g?'&gid='+g:''}`;kind='Google Sheet'}
+ else if(m=u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)([\w-]+)/)){c=`https://drive.google.com/uc?export=download&id=${m[1]}`;kind='Drive file'}
+ const priv=kind?`This ${kind} is private. In Google Drive, click Share and set General access to “Anyone with the link” (Viewer), then try again. If your school doesn’t allow that, download the file and drop it here instead.`:'That page could not be read. Check the link, or copy the lesson text and paste it here.';
+ const looksPrivate=t=>/accounts\.google\.com|ServiceLogin|Sign in - Google Accounts|You need access|Request access/i.test(t.slice(0,3000));
+ try{const r=await fetch(c);if(r.ok){const ct=r.headers.get('content-type')||'',name=(r.headers.get('content-disposition')||'').match(/filename\*?=(?:UTF-8'')?"?([^";]+)/i);
+   if(/pdf|officedocument|msword|octet-stream/.test(ct)){const b=await r.blob();const nm=name?decodeURIComponent(name[1]):(/pdf/.test(ct)?'lesson.pdf':/presentation/.test(ct)?'lesson.pptx':/sheet/.test(ct)?'lesson.xlsx':'lesson.docx');return {text:await lessonText(new File([b],nm,{type:ct})),title:nm.replace(/\.[^.]+$/,'')}}
+   const t=await r.text();if(looksPrivate(t))throw new Error(priv);
+   if(t.trim()&&!/^\s*<(!doctype|html)/i.test(t))return {text:/csv/.test(ct)||/out:csv/.test(c)?parseRows(t).map(x=>x.join('\t')).join('\n'):t,title:''}}}catch(e){if(e&&e.message===priv)throw e}
+ let r;try{r=await fetch('https://r.jina.ai/'+c)}catch(e){throw new Error('No internet connection, or the link could not be reached.')}
+ const t=r.ok?await r.text():'';if(!r.ok||looksPrivate(t)||!t.trim())throw new Error(priv);
+ return cleanMd(t);
+}
 const lessonArt='<svg viewBox="0 0 80 80" aria-hidden="true"><rect x="10" y="6" width="46" height="60" rx="6" fill="#fff" stroke="#23408e" stroke-width="3"/><path d="M19 20h28M19 30h28M19 40h20" stroke="#23408e" stroke-width="4" stroke-linecap="round"/><circle cx="56" cy="56" r="18" fill="#e6394a"/><path d="M48 56h16M56 48v16" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>';
-function lessonModal(file,auto=true){
+function lessonModal(file,auto=true,link=''){
  if(STUDENT)return;const m=popup();let L=null,name='';
  m.innerHTML=`<div class="mbox wide" role="dialog" aria-modal="true" aria-label="Make games from a lesson"><div class="row" style="justify-content:space-between"><h3>Make games from a lesson</h3><button class="mini" data-x>Close</button></div>
- <label class="lzone" id="lz"><input type="file" id="lf" accept=".docx,.pptx,.pdf,.txt,.md,.csv,.xlsx,.xls" hidden>Drop your lesson file here, or tap to choose it<small>Word, PowerPoint, PDF, Excel or text</small></label>
+ <label class="lzone" id="lz"><input type="file" id="lf" accept=".docx,.pptx,.pdf,.txt,.md,.csv,.xlsx,.xls" hidden>Drop your lesson file or link here, or tap to choose a file<small>Word, PowerPoint, PDF, Excel, text, or a Google Docs / Slides / Sheets / Drive link</small></label>
+ <div class="row" style="margin:0 0 10px;flex-wrap:nowrap"><input class="in" id="lu" type="url" inputmode="url" placeholder="Or paste a link: Google Doc, Slides, Sheet, Drive file or web page" aria-label="Lesson link"><button class="btn" id="lug">Get</button></div>
  <label class="f" for="lt">Or paste the lesson</label><textarea class="in" id="lt" rows="7" placeholder="Les animaux :&#10;le chat = cat&#10;le chien = dog&#10;J’ai un chat noir."></textarea>
  <label class="f" style="margin-top:10px">Title<input class="in" id="ln" placeholder="For example: Les animaux"></label>
  <div id="lp" aria-live="polite"><p class="note">Put one word per line with its meaning (le chat = cat, or a two-column table). Full sentences become sentence games. A line ending with “:” starts a group. Questions with answers (Tu as quel âge ? – J’ai 10 ans.) become a quiz.</p></div>
@@ -865,12 +890,15 @@ function lessonModal(file,auto=true){
   ${sets.length&&bestOf(sets)[0]?`<p style="margin:8px 0 0"><b>Best game:</b> ${esc(GAMES.find(g=>g.id===bestOf(sets)[0].id).name)} (${esc(bestOf(sets)[0].why)}).</p>`:''}<p class="note">${sets.length?`This makes ${sets.length} set${sets.length>1?'s':''}. You can edit them afterwards.`:'Not enough yet: add at least 3 words, 2 sentences or 3 questions with answers.'}</p>`};
  let tm;lt.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(show,200)});
  const take=async f=>{if(!f)return;lp.innerHTML='<p class="note">Reading the lesson…</p>';try{const t=await lessonText(f);name=f.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').trim();if(!ln.value)ln.value=name;lt.value=t.replace(/\n{3,}/g,'\n\n').trim();show();if(auto&&L&&lessonSets(L,'x').length){m.remove();fx(true);playLesson(L,tt());return}if(!t.trim())lp.innerHTML='<p class="note">No text found in that file. If it is a scanned PDF, type or paste the words instead.</p>'}catch(err){console.warn('lesson read',err);lp.innerHTML=`<p class="note" style="color:var(--red)">${esc(err&&err.message&&err.message.length>12?err.message:'That file could not be read.')}</p>`}};
+ const takeLink=async u=>{if(!u)return;lp.innerHTML='<p class="note">Opening the link…</p>';try{const r=await linkText(u);if(!ln.value&&r.title)ln.value=r.title.slice(0,60);lt.value=r.text.replace(/\n{3,}/g,'\n\n').trim();show();if(!lt.value){lp.innerHTML='<p class="note">No text found at that link.</p>';return}if(auto&&L&&lessonSets(L,'x').length){m.remove();fx(true);playLesson(L,tt())}}catch(err){console.warn('lesson link',err);lp.innerHTML=`<p class="note" style="color:var(--red)">${esc(err&&err.message||'That link could not be opened.')}</p>`}};
+ const lu=m.querySelector('#lu');m.querySelector('#lug').onclick=()=>takeLink(lu.value);lu.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();takeLink(lu.value)}});
+ lt.addEventListener('paste',e=>{const s=(e.clipboardData||window.clipboardData).getData('text');if(isLink(s)&&!lt.value.trim()){e.preventDefault();lu.value=s.trim();takeLink(s)}});
  m.querySelector('#lf').onchange=e=>take(e.target.files[0]);
  ['dragenter','dragover'].forEach(t=>lz.addEventListener(t,e=>{e.preventDefault();lz.classList.add('over')}));['dragleave','drop'].forEach(t=>lz.addEventListener(t,e=>{e.preventDefault();lz.classList.remove('over')}));
- lz.addEventListener('drop',e=>take(e.dataTransfer.files[0]));
+ lz.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f)return take(f);const u=e.dataTransfer.getData('text/uri-list')||e.dataTransfer.getData('text/plain');if(isLink(u)){lu.value=u.split('\n')[0].trim();takeLink(lu.value)}});
  go.onclick=()=>{if(!L)return;m.remove();fx(true);playLesson(L,tt())};
  m.querySelector('#lsv').onclick=()=>{if(!L)return;let sets=lessonSets(L,tt());if(!sets.length)return;sets=sets.map(s=>sameSet(s)||(DB.sets.unshift(s),s));save();m.remove();toast(sets.length>1?`Made ${sets.length} sets: ${sets.map(s=>s.title).join(', ')}`:'Set made. Pick a game!');viewSetup(sets[0].id)};
- if(file)take(file);else lt.focus();
+ if(file)take(file);else if(link){lu.value=link;takeLink(link)}else lu.focus();
 }
 
 /* ---------- shared helpers for the new games ---------- */
@@ -1473,7 +1501,7 @@ const ACT={
  clrteams:id=>{ST.members=null;save();viewSetup(id)},
  exit:async()=>{if(await modal('<h3>End this game?</h3><p>You’ll see the scores and the mistakes to review.</p>',[{t:'Keep playing',v:0,c:'ghost'},{t:'End game',v:1,c:'red'}]))(S&&S.G&&S.G.end&&!S.done?S.G.end():finish())}
 };
-['dragenter','dragover'].forEach(t=>document.addEventListener(t,e=>{const z=e.target.closest&&e.target.closest('.ldrop');if(z){e.preventDefault();z.classList.add('over')}}));document.addEventListener('dragleave',e=>{const z=e.target.closest&&e.target.closest('.ldrop');if(z)z.classList.remove('over')});document.addEventListener('drop',e=>{const z=e.target.closest&&e.target.closest('.ldrop');if(z){e.preventDefault();z.classList.remove('over');const f=e.dataTransfer.files[0];if(f)lessonModal(f)}});
+['dragenter','dragover'].forEach(t=>document.addEventListener(t,e=>{const z=e.target.closest&&e.target.closest('.ldrop');if(z){e.preventDefault();z.classList.add('over')}}));document.addEventListener('dragleave',e=>{const z=e.target.closest&&e.target.closest('.ldrop');if(z)z.classList.remove('over')});document.addEventListener('drop',e=>{const z=e.target.closest&&e.target.closest('.ldrop');if(z){e.preventDefault();z.classList.remove('over');const f=e.dataTransfer.files[0];if(f)lessonModal(f);else{const u=e.dataTransfer.getData('text/uri-list')||e.dataTransfer.getData('text/plain');if(isLink(u))lessonModal(null,true,u.split('\n')[0].trim())}}});document.addEventListener('paste',e=>{if(STUDENT||!document.querySelector('.ldrop')||document.querySelector('.modal')||(e.target.closest&&e.target.closest('input,textarea,[contenteditable]')))return;const s=(e.clipboardData||window.clipboardData).getData('text');if(isLink(s)){e.preventDefault();lessonModal(null,true,s.trim())}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.closest('.modal'))return;const f=ACT[b.dataset.act];if(f){e.preventDefault();f(b.dataset.id,b,e)}});
 const onIn=e=>{const el=e.target;
  if(el.dataset.team!=null){ST.teams[+el.dataset.team]=el.value;save();return}
